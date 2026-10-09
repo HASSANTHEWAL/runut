@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start" />
+    <bpmn:task id="T1" name="Isi Formulir" />
+    <bpmn:exclusiveGateway id="Gw_Mixed" name="Formulir lengkap?" default="F_No" />
+    <bpmn:task id="T_Fix" name="Lengkapi Formulir" />
+    <bpmn:task id="T_Process" name="Proses Formulir" />
+    <bpmn:endEvent id="End" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="T1" />
+    <bpmn:sequenceFlow id="F2" sourceRef="T1" targetRef="Gw_Mixed" />
+    <bpmn:sequenceFlow id="F_Back" sourceRef="T_Fix" targetRef="Gw_Mixed" />
+    <bpmn:sequenceFlow id="F_No" name="Tidak" sourceRef="Gw_Mixed" targetRef="T_Fix" />
+    <bpmn:sequenceFlow id="F_Yes" name="Ya" sourceRef="Gw_Mixed" targetRef="T_Process" />
+    <bpmn:sequenceFlow id="F3" sourceRef="T_Process" targetRef="End" />
+  </bpmn:process>
+
+</bpmn:definitions>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start_Web" name="Pesanan web diterima" />
+    <bpmn:startEvent id="Start_Phone" name="Pesanan telepon diterima" />
+    <bpmn:task id="T1" name="Terima Pesanan" />
+    <bpmn:endEvent id="End" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start_Web" targetRef="T1" />
+    <bpmn:sequenceFlow id="F2" sourceRef="Start_Phone" targetRef="T1" />
+    <bpmn:sequenceFlow id="F3" sourceRef="T1" targetRef="End" />
+  </bpmn:process>
+
+</bpmn:definitions>

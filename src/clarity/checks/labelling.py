@@ -1,5 +1,142 @@
-"""labelling guidelines."""
+"""Labelling guidelines (PRD table 6): ID 27 and 30 (code part only), ID 34."""
 
-from clarity.framework import Guideline
+from __future__ import annotations
 
-GUIDELINES: list[Guideline] = []
+import re
+
+from clarity.framework import Config, Guideline, Outcome, Violation
+from clarity.model import Element, Model
+
+CATEGORY = "Labelling"
+
+
+def _norm(label: str) -> str:
+    return re.sub(r"\s+", " ", label).strip().casefold()
+
+
+# ---- ID 27: Use a labeling convention (code part) ------------------------
+
+def _labelled_targets(model: Model, config: Config) -> list[Element]:
+    kinds = set(config.get("apply_to", ["activity", "event"]))
+    return [
+        e for e in model.elements
+        if e.name and (("activity" in kinds and e.is_activity) or ("event" in kinds and e.is_event))
+    ]
+
+
+def _id27_applies(model: Model) -> bool:
+    return any(e.name and (e.is_activity or e.is_event) for e in model.elements)
+
+
+def _label_problems(label: str, config: Config) -> list[tuple[str, str]]:
+    """Return (word, reason) pairs for every problem word in a label."""
+    conjunctions = {w.casefold() for w in config["conjunctions"]}
+    type_words = {w.casefold() for w in config["element_type_words"]}
+    max_caps = config["abbreviation_max_caps"]
+    max_dotted = config["abbreviation_max_dotted"]
+
+    problems = []
+    for raw in label.split():
+        word = raw.strip(",;:!?()\"'")
+        bare = word.rstrip(".").casefold()
+        if bare in conjunctions:
+            problems.append((word, "conjunction: the label may describe two activities"))
+        elif bare in type_words:
+            problems.append((word, "element type word: the shape already shows the type"))
+        elif re.fullmatch(rf"[A-Z]{{2,{max_caps}}}", word):
+            problems.append((word, "abbreviation: readers may not know it"))
+        elif re.fullmatch(rf"[A-Za-z]{{1,{max_dotted - 1}}}\.", word):
+            problems.append((word, "abbreviation: readers may not know it"))
+    return problems
+
+
+def _id27_check(model: Model, config: Config) -> Outcome:
+    violations = []
+    for e in _labelled_targets(model, config):
+        for word, reason in _label_problems(e.name, config):
+            violations.append(Violation(
+                element_id=e.id,
+                message=f"Label '{e.name}' contains '{word}' ({reason}).",
+                measured=word, threshold="no conjunctions, type words or abbreviations",
+                suggestion="Use a short verb + object label, e.g. 'Verifikasi Dokumen'. Write abbreviations in full; split two actions into two activities.",
+            ))
+    return Outcome.from_violations(violations)
+
+
+# ---- ID 30: Labelling activities (code part) -----------------------------
+
+def _id30_applies(model: Model) -> bool:
+    return bool(model.activities)
+
+
+def _id30_check(model: Model, config: Config) -> Outcome:
+    violations = []
+    by_label: dict[str, list[Element]] = {}
+    for a in model.activities:
+        if not a.name:
+            violations.append(Violation(
+                element_id=a.id, message="Activity has no label.",
+                measured="no label", threshold="a verb + object label",
+                suggestion="Give the activity a verb + object label, e.g. 'Periksa Dokumen'.",
+            ))
+        elif a.type != "callActivity":  # call activities may reuse the called process's name
+            by_label.setdefault(_norm(a.name), []).append(a)
+    for same in by_label.values():
+        if len(same) > 1:
+            violations += [
+                Violation(
+                    element_id=a.id,
+                    message=f"Label '{a.name}' is used by {len(same)} activities.",
+                    measured=len(same), threshold=1,
+                    suggestion="Make each label unique, or reuse the steps through one call activity.",
+                )
+                for a in same
+            ]
+    return Outcome.from_violations(violations)
+
+
+# ---- ID 34: Labelling XOR gateways ---------------------------------------
+
+def _id34_applies(model: Model) -> bool:
+    return any(
+        g.type == "exclusiveGateway" or (g.type == "inclusiveGateway" and model.is_split(g.id))
+        for g in model.gateways
+    )
+
+
+def _id34_check(model: Model, config: Config) -> Outcome:
+    violations = []
+    for g in model.gateways:
+        is_xor = g.type == "exclusiveGateway"
+        split = model.is_split(g.id)
+        if is_xor and split and not (g.name and g.name.endswith("?")):
+            violations.append(Violation(
+                element_id=g.id,
+                message=f"XOR split '{g.name or g.id}' is not labelled as a question.",
+                measured=g.name or "no label", threshold="label ending with '?'",
+                suggestion="Label the split with the question it decides, e.g. 'Dokumen lengkap?'.",
+            ))
+        if is_xor and model.is_join(g.id) and g.name:
+            violations.append(Violation(
+                element_id=g.id,
+                message=f"XOR join is labelled '{g.name}'.",
+                measured=g.name, threshold="no label on joins",
+                suggestion="Remove the label: a join only merges paths and decides nothing.",
+            ))
+        if split and g.type in ("exclusiveGateway", "inclusiveGateway"):
+            for f in model.outgoing(g.id):
+                if not f.name and not f.is_default:
+                    violations.append(Violation(
+                        element_id=f.id,
+                        message=f"Branch leaving '{g.name or g.id}' has no label.",
+                        measured="no label", threshold="every non-default branch labelled",
+                        suggestion="Label the branch with the answer, e.g. 'Ya' / 'Tidak'.",
+                    ))
+    return Outcome.from_violations(violations)
+
+
+GUIDELINES = [
+    Guideline(27, "Use a labeling convention", CATEGORY, _id27_applies, _id27_check, partial=True),
+    Guideline(30, "Labelling activities", CATEGORY, _id30_applies, _id30_check, partial=True),
+    Guideline(34, "Labelling XOR gateways", CATEGORY, _id34_applies, _id34_check),
+]

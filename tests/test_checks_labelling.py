@@ -1,0 +1,42 @@
+from clarity.framework import Status
+from helpers import ids, run
+
+
+def test_id27_clean_labels_respected():
+    r = run(27, "id27_good")
+    assert r.status is Status.RESPECTED
+    assert r.partial  # only the code part is implemented
+
+
+def test_id27_conjunctions_type_words_and_abbreviations_violated():
+    r = run(27, "id27_bad")
+    assert r.status is Status.VIOLATED
+    assert ids(r) == {"Start", "T_Conj", "T_Type", "T_Caps", "T_Dot", "T_Or"}
+    found = {v.element_id: v.measured for v in r.violations}
+    assert found["T_Conj"] == "dan"
+    assert found["T_Caps"] == "HRD"
+    assert found["T_Dot"] == "Req."
+
+
+def test_id30_unique_labels_respected():
+    r = run(30, "id30_good")
+    assert r.status is Status.RESPECTED
+    assert r.partial
+
+
+def test_id30_missing_and_duplicate_labels_violated():
+    r = run(30, "id30_bad")
+    assert r.status is Status.VIOLATED
+    assert ids(r) == {"T_NoName", "T_Dup1", "T_Dup2"}
+
+
+def test_id34_question_labels_and_labelled_branches_respected():
+    assert run(34, "id34_good").status is Status.RESPECTED
+
+
+def test_id34_bad_xor_labels_violated():
+    r = run(34, "id34_bad")
+    assert r.status is Status.VIOLATED
+    # Gw_NoQ: no "?"; F_Yes: unlabelled branch (F_No is default, so allowed);
+    # Gw_Join: join has a label; Gw_NoLabel: split without label.
+    assert ids(r) == {"Gw_NoQ", "F_Yes", "Gw_Join", "Gw_NoLabel"}

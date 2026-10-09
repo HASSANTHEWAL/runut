@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start" />
+    <bpmn:inclusiveGateway id="Or_Split" name="Dokumen apa yang dibutuhkan?" default="F_Ktp" />
+    <bpmn:task id="T_Ktp" name="Minta KTP" />
+    <bpmn:task id="T_Npwp" name="Minta NPWP" />
+    <bpmn:inclusiveGateway id="Or_Join" />
+    <bpmn:endEvent id="End" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="Or_Split" />
+    <bpmn:sequenceFlow id="F_Ktp" name="KTP" sourceRef="Or_Split" targetRef="T_Ktp" />
+    <bpmn:sequenceFlow id="F_Npwp" name="NPWP" sourceRef="Or_Split" targetRef="T_Npwp" />
+    <bpmn:sequenceFlow id="F2" sourceRef="T_Ktp" targetRef="Or_Join" />
+    <bpmn:sequenceFlow id="F3" sourceRef="T_Npwp" targetRef="Or_Join" />
+    <bpmn:sequenceFlow id="F4" sourceRef="Or_Join" targetRef="End" />
+  </bpmn:process>
+
+</bpmn:definitions>

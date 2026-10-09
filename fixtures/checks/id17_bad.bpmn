@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start" />
+    <bpmn:exclusiveGateway id="Gw_Split" name="Stok tersedia?" default="F_No" />
+    <bpmn:task id="T_Ship" name="Kirim Barang" />
+    <bpmn:task id="T_Order" name="Pesan Barang" />
+    <bpmn:exclusiveGateway id="Gw_Join" />
+    <bpmn:endEvent id="End" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="Gw_Split" />
+    <bpmn:sequenceFlow id="F_Yes" name="Ya" sourceRef="Gw_Split" targetRef="T_Ship" />
+    <bpmn:sequenceFlow id="F_No" name="Tidak" sourceRef="Gw_Split" targetRef="T_Order" />
+    <bpmn:sequenceFlow id="F2" sourceRef="T_Ship" targetRef="Gw_Join" />
+    <bpmn:sequenceFlow id="F3" sourceRef="T_Order" targetRef="Gw_Join" />
+    <bpmn:sequenceFlow id="F4" sourceRef="Gw_Join" targetRef="End" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Proc_1">
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start"><dc:Bounds x="100" y="122" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_Split_di" bpmnElement="Gw_Split" ><dc:Bounds x="185" y="115" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Ship_di" bpmnElement="T_Ship"><dc:Bounds x="290" y="40" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Order_di" bpmnElement="T_Order"><dc:Bounds x="290" y="160" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_Join_di" bpmnElement="Gw_Join" isMarkerVisible="false"><dc:Bounds x="445" y="115" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_di" bpmnElement="End"><dc:Bounds x="552" y="122" width="36" height="36" /></bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

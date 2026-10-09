@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start" />
+    <bpmn:task id="Task_Check" name="Periksa Dokumen">
+      <bpmn:documentation>Petugas memeriksa kelengkapan dokumen.</bpmn:documentation>
+    </bpmn:task>
+    <bpmn:task id="Task_NoDoc" name="Arsipkan Dokumen" />
+    <bpmn:task id="Task_EmptyDoc" name="Kirim Dokumen">
+      <bpmn:documentation>   </bpmn:documentation>
+    </bpmn:task>
+    <bpmn:endEvent id="End" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="Task_Check" />
+    <bpmn:sequenceFlow id="F2" sourceRef="Task_Check" targetRef="Task_NoDoc" />
+    <bpmn:sequenceFlow id="F3" sourceRef="Task_NoDoc" targetRef="Task_EmptyDoc" />
+    <bpmn:sequenceFlow id="F4" sourceRef="Task_EmptyDoc" targetRef="End" />
+  </bpmn:process>
+
+</bpmn:definitions>

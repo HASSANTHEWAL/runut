@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start" />
+    <bpmn:task id="T1" name="Kerjakan Langkah 1" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="T1" />
+    <bpmn:task id="T2" name="Kerjakan Langkah 2" />
+    <bpmn:sequenceFlow id="F2" sourceRef="T1" targetRef="T2" />
+    <bpmn:task id="T3" name="Kerjakan Langkah 3" />
+    <bpmn:sequenceFlow id="F3" sourceRef="T2" targetRef="T3" />
+    <bpmn:task id="T4" name="Kerjakan Langkah 4" />
+    <bpmn:sequenceFlow id="F4" sourceRef="T3" targetRef="T4" />
+    <bpmn:task id="T5" name="Kerjakan Langkah 5" />
+    <bpmn:sequenceFlow id="F5" sourceRef="T4" targetRef="T5" />
+    <bpmn:task id="T6" name="Kerjakan Langkah 6" />
+    <bpmn:sequenceFlow id="F6" sourceRef="T5" targetRef="T6" />
+    <bpmn:task id="T7" name="Kerjakan Langkah 7" />
+    <bpmn:sequenceFlow id="F7" sourceRef="T6" targetRef="T7" />
+    <bpmn:task id="T8" name="Kerjakan Langkah 8" />
+    <bpmn:sequenceFlow id="F8" sourceRef="T7" targetRef="T8" />
+    <bpmn:task id="T9" name="Kerjakan Langkah 9" />
+    <bpmn:sequenceFlow id="F9" sourceRef="T8" targetRef="T9" />
+    <bpmn:task id="T10" name="Kerjakan Langkah 10" />
+    <bpmn:sequenceFlow id="F10" sourceRef="T9" targetRef="T10" />
+    <bpmn:task id="T11" name="Kerjakan Langkah 11" />
+    <bpmn:sequenceFlow id="F11" sourceRef="T10" targetRef="T11" />
+    <bpmn:task id="T12" name="Kerjakan Langkah 12" />
+    <bpmn:sequenceFlow id="F12" sourceRef="T11" targetRef="T12" />
+    <bpmn:task id="T13" name="Kerjakan Langkah 13" />
+    <bpmn:sequenceFlow id="F13" sourceRef="T12" targetRef="T13" />
+    <bpmn:task id="T14" name="Kerjakan Langkah 14" />
+    <bpmn:sequenceFlow id="F14" sourceRef="T13" targetRef="T14" />
+    <bpmn:task id="T15" name="Kerjakan Langkah 15" />
+    <bpmn:sequenceFlow id="F15" sourceRef="T14" targetRef="T15" />
+    <bpmn:task id="T16" name="Kerjakan Langkah 16" />
+    <bpmn:sequenceFlow id="F16" sourceRef="T15" targetRef="T16" />
+    <bpmn:task id="T17" name="Kerjakan Langkah 17" />
+    <bpmn:sequenceFlow id="F17" sourceRef="T16" targetRef="T17" />
+    <bpmn:task id="T18" name="Kerjakan Langkah 18" />
+    <bpmn:sequenceFlow id="F18" sourceRef="T17" targetRef="T18" />
+    <bpmn:task id="T19" name="Kerjakan Langkah 19" />
+    <bpmn:sequenceFlow id="F19" sourceRef="T18" targetRef="T19" />
+    <bpmn:task id="T20" name="Kerjakan Langkah 20" />
+    <bpmn:sequenceFlow id="F20" sourceRef="T19" targetRef="T20" />
+    <bpmn:task id="T21" name="Kerjakan Langkah 21" />
+    <bpmn:sequenceFlow id="F21" sourceRef="T20" targetRef="T21" />
+    <bpmn:task id="T22" name="Kerjakan Langkah 22" />
+    <bpmn:sequenceFlow id="F22" sourceRef="T21" targetRef="T22" />
+    <bpmn:task id="T23" name="Kerjakan Langkah 23" />
+    <bpmn:sequenceFlow id="F23" sourceRef="T22" targetRef="T23" />
+    <bpmn:task id="T24" name="Kerjakan Langkah 24" />
+    <bpmn:sequenceFlow id="F24" sourceRef="T23" targetRef="T24" />
+    <bpmn:task id="T25" name="Kerjakan Langkah 25" />
+    <bpmn:sequenceFlow id="F25" sourceRef="T24" targetRef="T25" />
+    <bpmn:task id="T26" name="Kerjakan Langkah 26" />
+    <bpmn:sequenceFlow id="F26" sourceRef="T25" targetRef="T26" />
+    <bpmn:task id="T27" name="Kerjakan Langkah 27" />
+    <bpmn:sequenceFlow id="F27" sourceRef="T26" targetRef="T27" />
+    <bpmn:task id="T28" name="Kerjakan Langkah 28" />
+    <bpmn:sequenceFlow id="F28" sourceRef="T27" targetRef="T28" />
+    <bpmn:task id="T29" name="Kerjakan Langkah 29" />
+    <bpmn:sequenceFlow id="F29" sourceRef="T28" targetRef="T29" />
+    <bpmn:task id="T30" name="Kerjakan Langkah 30" />
+    <bpmn:sequenceFlow id="F30" sourceRef="T29" targetRef="T30" />
+    <bpmn:task id="T31" name="Kerjakan Langkah 31" />
+    <bpmn:sequenceFlow id="F31" sourceRef="T30" targetRef="T31" />
+    <bpmn:endEvent id="End" />
+    <bpmn:sequenceFlow id="FEnd" sourceRef="T31" targetRef="End" />
+  </bpmn:process>
+
+</bpmn:definitions>

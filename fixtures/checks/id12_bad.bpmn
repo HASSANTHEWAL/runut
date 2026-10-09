@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start" />
+    <bpmn:subProcess id="Sub_1" name="Proses Verifikasi">
+      <bpmn:task id="Sub_Task" name="Verifikasi Data" />
+    </bpmn:subProcess>
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="Sub_1" />
+  </bpmn:process>
+
+</bpmn:definitions>

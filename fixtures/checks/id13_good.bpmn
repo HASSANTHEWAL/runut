@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start" />
+    <bpmn:task id="T1" name="Terima Pesanan" />
+    <bpmn:endEvent id="End" />
+    <bpmn:subProcess id="EvSub" triggeredByEvent="true">
+      <bpmn:startEvent id="EvSub_Start"><bpmn:timerEventDefinition id="Tm1" /></bpmn:startEvent>
+      <bpmn:endEvent id="EvSub_End" />
+      <bpmn:sequenceFlow id="ES1" sourceRef="EvSub_Start" targetRef="EvSub_End" />
+    </bpmn:subProcess>
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="T1" />
+    <bpmn:sequenceFlow id="F2" sourceRef="T1" targetRef="End" />
+  </bpmn:process>
+
+</bpmn:definitions>

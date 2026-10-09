@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start" />
+    <bpmn:task id="T1" name="Periksa Stok" />
+    <bpmn:parallelGateway id="Split" />
+    <bpmn:task id="T2" name="Kemas Barang" />
+    <bpmn:task id="T3" name="Cetak Faktur" />
+    <bpmn:parallelGateway id="Join" />
+    <bpmn:endEvent id="End" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="T1" />
+    <bpmn:sequenceFlow id="F2" sourceRef="T1" targetRef="Split" />
+    <bpmn:sequenceFlow id="F3" sourceRef="Split" targetRef="T2" />
+    <bpmn:sequenceFlow id="F4" sourceRef="Split" targetRef="T3" />
+    <bpmn:sequenceFlow id="F5" sourceRef="T2" targetRef="Join" />
+    <bpmn:sequenceFlow id="F6" sourceRef="T3" targetRef="Join" />
+    <bpmn:sequenceFlow id="F7" sourceRef="Join" targetRef="End" />
+  </bpmn:process>
+
+</bpmn:definitions>

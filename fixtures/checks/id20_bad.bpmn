@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start" />
+    <bpmn:task id="T1" name="Terima Laporan" />
+    <bpmn:exclusiveGateway id="Gw_Useless" />
+    <bpmn:task id="T2" name="Arsipkan Laporan" />
+    <bpmn:endEvent id="End" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="T1" />
+    <bpmn:sequenceFlow id="F2" sourceRef="T1" targetRef="Gw_Useless" />
+    <bpmn:sequenceFlow id="F3" sourceRef="Gw_Useless" targetRef="T2" />
+    <bpmn:sequenceFlow id="F4" sourceRef="T2" targetRef="End" />
+  </bpmn:process>
+
+</bpmn:definitions>

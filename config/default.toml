@@ -1,0 +1,20 @@
+# Clarity default rule profile.
+# Every threshold lives here, not in the code. Sections are named by
+# guideline ID: [id02] is guideline 2 in Corradini et al. (2018).
+
+[id02]
+# Mendling et al. (2012): models with more than 31 nodes
+# (activities + gateways) are much more likely to contain errors.
+max_size = 31
+
+[id27]
+# Code-only part of "Use a labeling convention". A label is flagged if it
+# contains any of these whole words (case-insensitive).
+conjunctions = ["dan", "atau", "serta", "and", "or"]
+element_type_words = ["task", "tugas", "proses", "process", "gateway", "event", "aktivitas", "activity"]
+# Abbreviations: an all-caps word of this many letters (e.g. "HRD"),
+# or a short word ending in a dot (e.g. "Req.", "dll.").
+abbreviation_max_caps = 4
+abbreviation_max_dotted = 5
+# Gateway labels are handled by ID 34, so they are not checked here.
+apply_to = ["activity", "event"]

@@ -73,3 +73,38 @@ def test_id22_split_without_default_flow_violated():
 
 def test_id22_not_applicable_without_xor_or_split():
     assert run(22, "id16_good").status is Status.NOT_APPLICABLE
+
+
+def test_id19_nested_balanced_gateways_respected():
+    assert run(19, "id19_good").status is Status.RESPECTED
+
+
+def test_id19_type_mismatch_and_and_count_mismatch_violated():
+    r = run(19, "id19_bad")
+    assert r.status is Status.VIOLATED
+    found = {v.element_id: v for v in r.violations}
+    assert set(found) == {"And_S1", "And_S2", "And_S3"}
+    assert "Xor_J1" in found["And_S1"].message           # AND split closed by XOR join
+    assert found["And_S2"].measured == "join in=3, split out=2"
+    assert found["And_S3"].measured == "join in=3, split out=2"
+
+
+def test_id19_retry_loop_respected():
+    assert run(19, "id19_loop").status is Status.RESPECTED
+
+
+def test_id19_split_into_separate_end_events_violated_with_trade_off_hint():
+    r = run(19, "id19_two_ends")
+    assert r.status is Status.VIOLATED
+    (v,) = r.violations
+    assert v.element_id == "Xor_Approved"
+    assert "ID 14" in v.suggestion
+
+
+def test_id19_not_applicable_without_splits():
+    assert run(19, "id08_good").status is Status.NOT_APPLICABLE
+
+
+def test_id19_mixed_loop_gateway_is_left_to_id18():
+    # Gw_Mixed joins and splits at once; ID 18 flags that, ID 19 does not repeat it.
+    assert run(19, "id18_bad").status is Status.RESPECTED

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start" />
+    <bpmn:exclusiveGateway id="Xor_Loop_Join" />
+    <bpmn:task id="T_Fill" name="Isi Formulir" />
+    <bpmn:exclusiveGateway id="Xor_Loop_Split" name="Formulir lengkap?" default="F_No" />
+    <bpmn:task id="T_Submit" name="Kirim Formulir" />
+    <bpmn:endEvent id="End" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="Xor_Loop_Join" />
+    <bpmn:sequenceFlow id="F2" sourceRef="Xor_Loop_Join" targetRef="T_Fill" />
+    <bpmn:sequenceFlow id="F3" sourceRef="T_Fill" targetRef="Xor_Loop_Split" />
+    <bpmn:sequenceFlow id="F_Yes" name="Ya" sourceRef="Xor_Loop_Split" targetRef="T_Submit" />
+    <bpmn:sequenceFlow id="F_No" name="Tidak" sourceRef="Xor_Loop_Split" targetRef="Xor_Loop_Join" />
+    <bpmn:sequenceFlow id="F4" sourceRef="T_Submit" targetRef="End" />
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,7 +1,10 @@
-"""Notation guidelines (PRD table 5): ID 16, 17, 18, 20, 21, 22 (ID 19 comes later)."""
+"""Notation guidelines (PRD table 5): ID 16, 17, 18, 19, 20, 21, 22."""
 
 from __future__ import annotations
 
+from collections import deque
+
+from clarity import graph
 from clarity.framework import Config, Guideline, Outcome, Violation
 from clarity.model import Model
 
@@ -83,6 +86,99 @@ def _id18_check(model: Model, config: Config) -> Outcome:
     return Outcome.from_violations(violations)
 
 
+# ---- ID 19: Balance gateways ---------------------------------------------
+
+BALANCED_TYPES = ("exclusiveGateway", "inclusiveGateway", "parallelGateway")
+TRADE_OFF_ID14 = (
+    " If the branches end in separate end events on purpose (one end event per"
+    " outcome, which ID 14 prefers), this is a deliberate trade-off a reviewer can accept."
+)
+
+
+def _balanced_splits(model: Model) -> list:
+    # Event-based and complex gateways are excluded (PRD table 5).
+    return [g for g in model.gateways
+            if g.type in BALANCED_TYPES and len(model.outgoing(g.id)) > 1]
+
+
+def _is_join_gateway(model: Model, element_id: str) -> bool:
+    e = model.element_by_id.get(element_id)
+    return e is not None and e.is_gateway and len(model.incoming(element_id)) > 1
+
+
+def _closing_join(model: Model, split_id: str, ipdom: dict[str, str]) -> str | None:
+    """Walk up the post-dominator chain to the first join gateway."""
+    node = ipdom.get(split_id)
+    while node is not None and node != graph.EXIT:
+        if _is_join_gateway(model, node):
+            return node
+        node = ipdom.get(node)
+    return None
+
+
+def _loop_join(model: Model, split_id: str, succ: graph.Graph) -> str | None:
+    """A loop: a branch of the split leads back to a join gateway before it."""
+    if _is_join_gateway(model, split_id) and graph.reaches(succ, split_id, split_id):
+        # A mixed gateway (in>1, out>1) that is its own loop entry. ID 18 reports
+        # the mixing; here it simply closes its own loop.
+        return split_id
+    seen: set[str] = set()
+    queue = deque(succ.get(split_id, []))
+    while queue:
+        node = queue.popleft()
+        if node in seen or node == split_id:
+            continue
+        seen.add(node)
+        if _is_join_gateway(model, node) and graph.reaches(succ, node, split_id):
+            return node
+        queue.extend(succ.get(node, []))
+    return None
+
+
+def _id19_applies(model: Model) -> bool:
+    return bool(_balanced_splits(model))
+
+
+def _id19_check(model: Model, config: Config) -> Outcome:
+    violations = []
+    splits = _balanced_splits(model)
+    for scope in model.scopes():
+        in_scope = [s for s in splits if s.parent_id == scope]
+        if not in_scope:
+            continue
+        succ = graph.scope_graph(model, scope)
+        ipdom = graph.immediate_post_dominators(graph.post_dominators(succ))
+        for split in in_scope:
+            join_id = _closing_join(model, split.id, ipdom) or _loop_join(model, split.id, succ)
+            label = split.name or split.id
+            if join_id is None:
+                violations.append(Violation(
+                    element_id=split.id,
+                    message=f"Split '{label}' has no matching join: its branches never come back together.",
+                    measured="no join", threshold=f"a closing {split.type}",
+                    suggestion=f"Merge the branches with a {split.type} before continuing." + TRADE_OFF_ID14,
+                ))
+                continue
+            join = model.element_by_id[join_id]
+            if join.type != split.type:
+                violations.append(Violation(
+                    element_id=split.id,
+                    message=f"Split '{label}' ({split.type}) is closed by '{join.name or join_id}' ({join.type}).",
+                    measured=f"split={split.type}, join={join.type}", threshold="same gateway type",
+                    suggestion=f"Close the split with a {split.type} so the reader sees the same logic open and close.",
+                ))
+            elif split.type == "parallelGateway":
+                n_out, n_in = len(model.outgoing(split.id)), len(model.incoming(join_id))
+                if n_in != n_out:
+                    violations.append(Violation(
+                        element_id=split.id,
+                        message=f"AND split '{label}' opens {n_out} branches, but AND join '{join.name or join_id}' waits for {n_in}.",
+                        measured=f"join in={n_in}, split out={n_out}", threshold="join in = split out",
+                        suggestion="Give each AND split its own AND join with the same number of branches.",
+                    ))
+    return Outcome.from_violations(violations)
+
+
 # ---- ID 20: Use meaningful gateways --------------------------------------
 
 def _id20_check(model: Model, config: Config) -> Outcome:
@@ -142,6 +238,7 @@ GUIDELINES = [
     Guideline(16, "Use explicit gateways", CATEGORY, _id16_applies, _id16_check),
     Guideline(17, "Mark exclusive gateways", CATEGORY, _id17_applies, _id17_check),
     Guideline(18, "Split and join flows consistently", CATEGORY, _has_gateways, _id18_check),
+    Guideline(19, "Balance gateways", CATEGORY, _id19_applies, _id19_check),
     Guideline(20, "Use meaningful gateways", CATEGORY, _has_gateways, _id20_check),
     Guideline(21, "Minimize inclusive OR gateways", CATEGORY, _has_gateways, _id21_check),
     Guideline(22, "Use default flows", CATEGORY, _id22_applies, _id22_check),

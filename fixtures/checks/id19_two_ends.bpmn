@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start" />
+    <bpmn:task id="T_Review" name="Tinjau Klaim" />
+    <bpmn:exclusiveGateway id="Xor_Approved" name="Klaim disetujui?" default="F_No" />
+    <bpmn:endEvent id="End_Paid" name="Klaim dibayar" />
+    <bpmn:endEvent id="End_Rejected" name="Klaim ditolak" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="T_Review" />
+    <bpmn:sequenceFlow id="F2" sourceRef="T_Review" targetRef="Xor_Approved" />
+    <bpmn:sequenceFlow id="F_Yes" name="Ya" sourceRef="Xor_Approved" targetRef="End_Paid" />
+    <bpmn:sequenceFlow id="F_No" name="Tidak" sourceRef="Xor_Approved" targetRef="End_Rejected" />
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start" />
+    <bpmn:parallelGateway id="And_S1" />
+    <bpmn:task id="T_A" name="Periksa Data" />
+    <bpmn:task id="T_B" name="Periksa Berkas" />
+    <bpmn:exclusiveGateway id="Xor_J1" />
+    <bpmn:parallelGateway id="And_S2" />
+    <bpmn:parallelGateway id="And_S3" />
+    <bpmn:task id="T_C" name="Kirim Email" />
+    <bpmn:task id="T_D" name="Kirim Surat" />
+    <bpmn:task id="T_E" name="Kirim Pesan" />
+    <bpmn:parallelGateway id="And_J3" />
+    <bpmn:endEvent id="End" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="And_S1" />
+    <bpmn:sequenceFlow id="F2" sourceRef="And_S1" targetRef="T_A" />
+    <bpmn:sequenceFlow id="F3" sourceRef="And_S1" targetRef="T_B" />
+    <bpmn:sequenceFlow id="F4" sourceRef="T_A" targetRef="Xor_J1" />
+    <bpmn:sequenceFlow id="F5" sourceRef="T_B" targetRef="Xor_J1" />
+    <bpmn:sequenceFlow id="F6" sourceRef="Xor_J1" targetRef="And_S2" />
+    <bpmn:sequenceFlow id="F7" sourceRef="And_S2" targetRef="T_C" />
+    <bpmn:sequenceFlow id="F8" sourceRef="And_S2" targetRef="And_S3" />
+    <bpmn:sequenceFlow id="F9" sourceRef="And_S3" targetRef="T_D" />
+    <bpmn:sequenceFlow id="F10" sourceRef="And_S3" targetRef="T_E" />
+    <bpmn:sequenceFlow id="F11" sourceRef="T_C" targetRef="And_J3" />
+    <bpmn:sequenceFlow id="F12" sourceRef="T_D" targetRef="And_J3" />
+    <bpmn:sequenceFlow id="F13" sourceRef="T_E" targetRef="And_J3" />
+    <bpmn:sequenceFlow id="F14" sourceRef="And_J3" targetRef="End" />
+  </bpmn:process>
+</bpmn:definitions>

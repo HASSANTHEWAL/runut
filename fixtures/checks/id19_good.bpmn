@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start" />
+    <bpmn:parallelGateway id="And_Split" />
+    <bpmn:exclusiveGateway id="Xor_Split" name="Barang tersedia?" default="F_No" />
+    <bpmn:task id="T_Ship" name="Kirim Barang" />
+    <bpmn:task id="T_Order" name="Pesan Barang" />
+    <bpmn:exclusiveGateway id="Xor_Join" />
+    <bpmn:task id="T_Invoice" name="Cetak Faktur" />
+    <bpmn:parallelGateway id="And_Join" />
+    <bpmn:endEvent id="End" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="And_Split" />
+    <bpmn:sequenceFlow id="F2" sourceRef="And_Split" targetRef="Xor_Split" />
+    <bpmn:sequenceFlow id="F3" sourceRef="And_Split" targetRef="T_Invoice" />
+    <bpmn:sequenceFlow id="F_Yes" name="Ya" sourceRef="Xor_Split" targetRef="T_Ship" />
+    <bpmn:sequenceFlow id="F_No" name="Tidak" sourceRef="Xor_Split" targetRef="T_Order" />
+    <bpmn:sequenceFlow id="F4" sourceRef="T_Ship" targetRef="Xor_Join" />
+    <bpmn:sequenceFlow id="F5" sourceRef="T_Order" targetRef="Xor_Join" />
+    <bpmn:sequenceFlow id="F6" sourceRef="Xor_Join" targetRef="And_Join" />
+    <bpmn:sequenceFlow id="F7" sourceRef="T_Invoice" targetRef="And_Join" />
+    <bpmn:sequenceFlow id="F8" sourceRef="And_Join" targetRef="End" />
+  </bpmn:process>
+</bpmn:definitions>

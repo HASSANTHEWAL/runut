@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE definitions [
+  <!ENTITY secret SYSTEM "file:///etc/passwd">
+]>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Defs_1">
+  <bpmn:process id="Proc_1">
+    <bpmn:task id="Task_1" name="&secret;" />
+  </bpmn:process>
+</bpmn:definitions>

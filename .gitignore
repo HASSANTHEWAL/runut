@@ -1,0 +1,15 @@
+# Secrets: our Anthropic API key lives here (Phase 3). Never commit it.
+.env
+.env.*
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+
+# macOS
+.DS_Store

@@ -89,6 +89,8 @@ def _id18_check(model: Model, config: Config) -> Outcome:
 # ---- ID 19: Balance gateways ---------------------------------------------
 
 BALANCED_TYPES = ("exclusiveGateway", "inclusiveGateway", "parallelGateway")
+SHORT = {"exclusiveGateway": "XOR", "inclusiveGateway": "OR", "parallelGateway": "AND",
+         "complexGateway": "complex", "eventBasedGateway": "event-based"}
 TRADE_OFF_ID14 = (
     " If the branches end in separate end events on purpose (one end event per"
     " outcome, which ID 14 prefers), this is a deliberate trade-off a reviewer can accept."
@@ -155,17 +157,17 @@ def _id19_check(model: Model, config: Config) -> Outcome:
                 violations.append(Violation(
                     element_id=split.id,
                     message=f"Split '{label}' has no matching join: its branches never come back together.",
-                    measured="no join", threshold=f"a closing {split.type}",
-                    suggestion=f"Merge the branches with a {split.type} before continuing." + TRADE_OFF_ID14,
+                    measured="no join", threshold=f"a closing {SHORT[split.type]} join",
+                    suggestion=f"Merge the branches with an {SHORT[split.type]} join before continuing." + TRADE_OFF_ID14,
                 ))
                 continue
             join = model.element_by_id[join_id]
             if join.type != split.type:
                 violations.append(Violation(
                     element_id=split.id,
-                    message=f"Split '{label}' ({split.type}) is closed by '{join.name or join_id}' ({join.type}).",
-                    measured=f"split={split.type}, join={join.type}", threshold="same gateway type",
-                    suggestion=f"Close the split with a {split.type} so the reader sees the same logic open and close.",
+                    message=f"{SHORT[split.type]} split '{label}' is closed by {SHORT[join.type]} join '{join.name or join_id}'.",
+                    measured=f"split={SHORT[split.type]}, join={SHORT[join.type]}", threshold="same gateway type",
+                    suggestion=f"Close the split with an {SHORT[split.type]} join so the reader sees the same logic open and close.",
                 ))
             elif split.type == "parallelGateway":
                 n_out, n_in = len(model.outgoing(split.id)), len(model.incoming(join_id))

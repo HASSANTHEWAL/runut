@@ -75,3 +75,43 @@ def test_rejects_broken_xml():
 def test_model_is_frozen(model):
     with pytest.raises(AttributeError):
         model.elements[0].name = "changed"
+
+
+@pytest.fixture
+def collab(fixture_path):
+    return parse_bpmn(fixture_path("parser/collaboration.bpmn"))
+
+
+def test_reads_message_flows_to_elements_and_pools(collab):
+    flows = {m.id: m for m in collab.message_flows}
+    assert (flows["Msg_Out"].source, flows["Msg_Out"].target) == ("T_Send", "Pool_Bank")
+    assert flows["Msg_Out"].name == "Permintaan"
+    assert (flows["Msg_In"].source, flows["Msg_In"].target) == ("Pool_Bank", "Catch_Reply")
+
+
+def test_pool_of_resolves_elements_and_participants(collab):
+    assert collab.pool_of("T_Send") == "Pool_Office"
+    assert collab.pool_of("Sub_T") == "Pool_Office"  # inside a sub-process
+    assert collab.pool_of("Pool_Bank") == "Pool_Bank"  # a black-box pool itself
+    assert collab.pool_of("nope") is None
+    assert {p.id: p.process_id for p in collab.pools} == {"Pool_Office": "Proc_1", "Pool_Bank": None}
+
+
+def test_reads_text_annotations_anywhere(collab):
+    assert set(collab.text_annotations) == {"Note_1", "Note_2"}
+
+
+def test_reads_nested_lane_parents(collab):
+    parents = {lane.id: lane.parent_id for lane in collab.lanes}
+    assert parents == {"Lane_Office": None, "Lane_Staff": "Lane_Office", "Lane_Mgr": "Lane_Office"}
+
+
+def test_reads_fill_colour_in_both_notations(collab):
+    assert collab.shape_by_id["T_Send"].fill == "#bbdefb"  # bioc:fill, lower-cased
+    assert collab.shape_by_id["Catch_Reply"].fill == "#ffe0b2"  # color:background-color
+    assert collab.shape_by_id["Sub_Archive"].fill is None
+
+
+def test_reads_collapsed_sub_process(collab):
+    assert collab.shape_by_id["Sub_Archive"].is_expanded is False
+    assert collab.shape_by_id["T_Send"].is_expanded is None

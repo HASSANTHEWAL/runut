@@ -18,7 +18,7 @@ from defusedxml import DefusedXmlException
 
 from clarity.model import (
     ACTIVITY_TYPES, EVENT_TYPES, GATEWAY_TYPES, SCOPE_TYPES,
-    Bounds, Element, Flow, Lane, Model, Pool, Process, Shape,
+    Bounds, Element, Flow, Lane, MessageFlow, Model, Pool, Process, Shape,
 )
 
 BPMN_MODEL_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL"
@@ -45,6 +45,18 @@ def _clean(text: str | None) -> str | None:
 def _documentation(node: XmlElement) -> str | None:
     parts = [_clean("".join(d.itertext())) for d in node if _local(d.tag) == "documentation"]
     return _clean(" ".join(p for p in parts if p))
+
+
+# bpmn.io writes fill colours in one of two attributes, depending on version.
+FILL_ATTRS = (
+    "{http://bpmn.io/schema/bpmn/biocolor/1.0}fill",
+    "{http://www.omg.org/spec/BPMN/non-normative/color/1.0}background-color",
+)
+
+
+def _fill(node: XmlElement) -> str | None:
+    value = next((node.get(a) for a in FILL_ATTRS if node.get(a)), None)
+    return value.strip().lower() if value else None
 
 
 def _bool_attr(value: str | None) -> bool | None:
@@ -78,15 +90,26 @@ def _build_model(root: XmlElement) -> Model:
     lanes: list[Lane] = []
     pools: list[Pool] = []
     shapes: list[Shape] = []
+    message_flows: list[MessageFlow] = []
+    text_annotations: list[str] = []
 
     # Pools: participants inside a collaboration point to a process.
+    # Message flows and text annotations can sit anywhere, so scan everything.
     pool_by_process: dict[str, str] = {}
     for node in root.iter():
-        if _local(node.tag) == "participant":
+        kind = _local(node.tag)
+        if kind == "participant":
             pid = node.get("processRef")
             pools.append(Pool(id=node.get("id", ""), name=_clean(node.get("name")), process_id=pid))
             if pid:
                 pool_by_process[pid] = node.get("id", "")
+        elif kind == "messageFlow":
+            message_flows.append(MessageFlow(
+                id=node.get("id", ""), source=node.get("sourceRef", ""),
+                target=node.get("targetRef", ""), name=_clean(node.get("name")),
+            ))
+        elif kind == "textAnnotation":
+            text_annotations.append(node.get("id", ""))
 
     for proc in root:
         if _local(proc.tag) != "process":
@@ -97,7 +120,7 @@ def _build_model(root: XmlElement) -> Model:
         # Lanes can be nested (childLaneSet); the deepest lane wins.
         lane_of: dict[str, str] = {}
 
-        def walk_lanes(container: XmlElement) -> None:
+        def walk_lanes(container: XmlElement, parent_lane: str | None = None) -> None:
             for lane_set in container:
                 if _local(lane_set.tag) not in ("laneSet", "childLaneSet"):
                     continue
@@ -105,11 +128,14 @@ def _build_model(root: XmlElement) -> Model:
                     if _local(lane.tag) != "lane":
                         continue
                     lane_id = lane.get("id", "")
-                    lanes.append(Lane(id=lane_id, name=_clean(lane.get("name")), process_id=proc_id))
+                    lanes.append(Lane(
+                        id=lane_id, name=_clean(lane.get("name")),
+                        process_id=proc_id, parent_id=parent_lane,
+                    ))
                     for ref in lane:
                         if _local(ref.tag) == "flowNodeRef" and ref.text:
                             lane_of[ref.text.strip()] = lane_id
-                    walk_lanes(lane)
+                    walk_lanes(lane, lane_id)
 
         walk_lanes(proc)
 
@@ -170,9 +196,13 @@ def _build_model(root: XmlElement) -> Model:
                 width=float(bounds_node.get("width", 0)), height=float(bounds_node.get("height", 0)),
             ),
             is_marker_visible=_bool_attr(node.get("isMarkerVisible")),
+            is_expanded=_bool_attr(node.get("isExpanded")),
+            fill=_fill(node),
         ))
 
     return Model(
         elements=tuple(elements), flows=tuple(flows), shapes=tuple(shapes),
-        processes=tuple(processes), lanes=tuple(lanes), pools=tuple(pools), has_di=has_di,
+        processes=tuple(processes), lanes=tuple(lanes), pools=tuple(pools),
+        message_flows=tuple(message_flows), text_annotations=tuple(text_annotations),
+        has_di=has_di,
     )

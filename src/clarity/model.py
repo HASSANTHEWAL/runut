@@ -68,6 +68,20 @@ class Flow:
 
 
 @dataclass(frozen=True)
+class MessageFlow:
+    """One message flow (a dashed arrow between two pools).
+
+    Each end is a flow node id, or a participant id when it touches a pool's
+    border (always the case for a black-box pool).
+    """
+
+    id: str
+    source: str
+    target: str
+    name: str | None = None
+
+
+@dataclass(frozen=True)
 class Bounds:
     x: float
     y: float
@@ -82,6 +96,8 @@ class Shape:
     element_id: str
     bounds: Bounds
     is_marker_visible: bool | None = None  # None = attribute not present
+    is_expanded: bool | None = None  # sub-processes: False = drawn collapsed
+    fill: str | None = None  # fill colour, lower-cased, e.g. "#bbdefb"
 
 
 @dataclass(frozen=True)
@@ -95,6 +111,7 @@ class Lane:
     id: str
     name: str | None = None
     process_id: str | None = None
+    parent_id: str | None = None  # the enclosing lane, for nested lanes
 
 
 @dataclass(frozen=True)
@@ -112,6 +129,8 @@ class Model:
     processes: tuple[Process, ...] = ()
     lanes: tuple[Lane, ...] = ()
     pools: tuple[Pool, ...] = ()
+    message_flows: tuple[MessageFlow, ...] = ()
+    text_annotations: tuple[str, ...] = ()  # ids of text annotations
     has_di: bool = False
 
     # Lookup tables, built once on first use.
@@ -137,6 +156,14 @@ class Model:
         for f in self.flows:
             table.setdefault(f.source, []).append(f)
         return {k: tuple(v) for k, v in table.items()}
+
+    def pool_of(self, node_id: str) -> str | None:
+        """The pool a message flow end belongs to: a participant id, or the
+        pool of a flow node. None when it is neither."""
+        if any(p.id == node_id for p in self.pools):
+            return node_id
+        e = self.element_by_id.get(node_id)
+        return e.pool_id if e else None
 
     def incoming(self, element_id: str) -> tuple[Flow, ...]:
         return self._incoming.get(element_id, ())

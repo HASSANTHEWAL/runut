@@ -40,3 +40,12 @@ def test_id34_bad_xor_labels_violated():
     # Gw_NoQ: no "?"; F_Yes: unlabelled branch (F_No is default, so allowed);
     # Gw_Join: join has a label; Gw_NoLabel: split without label.
     assert ids(r) == {"Gw_NoQ", "F_Yes", "Gw_Join", "Gw_NoLabel"}
+
+
+def test_id27_checks_gateway_labels_too():
+    # Paper section 6.1.4: the XOR gateway "Req. accepted?" breaks ID 27 because
+    # of the abbreviation, while it is a correct question label for ID 34.
+    r = run(27, "id27_gateway")
+    assert r.status is Status.VIOLATED
+    assert {(v.element_id, v.measured) for v in r.violations} == {("Gw_Req", "Req.")}
+    assert run(34, "id27_gateway").status is Status.RESPECTED

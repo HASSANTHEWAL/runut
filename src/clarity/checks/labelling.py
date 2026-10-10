@@ -16,16 +16,21 @@ def _norm(label: str) -> str:
 
 # ---- ID 27: Use a labeling convention (code part) ------------------------
 
+def _is_kind(e: Element, kinds: set[str]) -> bool:
+    return (
+        ("activity" in kinds and e.is_activity)
+        or ("event" in kinds and e.is_event)
+        or ("gateway" in kinds and e.is_gateway)
+    )
+
+
 def _labelled_targets(model: Model, config: Config) -> list[Element]:
-    kinds = set(config.get("apply_to", ["activity", "event"]))
-    return [
-        e for e in model.elements
-        if e.name and (("activity" in kinds and e.is_activity) or ("event" in kinds and e.is_event))
-    ]
+    kinds = set(config.get("apply_to", ["activity", "event", "gateway"]))
+    return [e for e in model.elements if e.name and _is_kind(e, kinds)]
 
 
 def _id27_applies(model: Model) -> bool:
-    return any(e.name and (e.is_activity or e.is_event) for e in model.elements)
+    return any(e.name and (e.is_activity or e.is_event or e.is_gateway) for e in model.elements)
 
 
 def _label_problems(label: str, config: Config) -> list[tuple[str, str]]:

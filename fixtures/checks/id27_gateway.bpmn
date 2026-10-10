@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start" />
+    <bpmn:exclusiveGateway id="Gw_Req" name="Req. accepted?" default="F_No" />
+    <bpmn:task id="T_Ship" name="Kirim Barang" />
+    <bpmn:task id="T_Order" name="Pesan Barang" />
+    <bpmn:exclusiveGateway id="Gw_Join" />
+    <bpmn:endEvent id="End" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="Gw_Req" />
+    <bpmn:sequenceFlow id="F_Yes" name="Ya" sourceRef="Gw_Req" targetRef="T_Ship" />
+    <bpmn:sequenceFlow id="F_No" name="Tidak" sourceRef="Gw_Req" targetRef="T_Order" />
+    <bpmn:sequenceFlow id="F2" sourceRef="T_Ship" targetRef="Gw_Join" />
+    <bpmn:sequenceFlow id="F3" sourceRef="T_Order" targetRef="Gw_Join" />
+    <bpmn:sequenceFlow id="F4" sourceRef="Gw_Join" targetRef="End" />
+  </bpmn:process>
+
+</bpmn:definitions>

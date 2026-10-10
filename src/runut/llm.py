@@ -32,6 +32,7 @@ DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5", "gemini": "gemini-3.8-flash"
 MODEL_PREFIX = {"anthropic": "claude-", "gemini": "gemini-"}
 DEFAULT_PROVIDER = "anthropic"
 DEFAULT_EFFORT = "high"
+DEFAULT_TIMEOUT = 90  # seconds: a stuck call stops with a message instead of hanging
 DEFAULT_CACHE_DIR = Path(".runut-cache")
 
 SYSTEM_PROMPT = """\
@@ -66,6 +67,7 @@ class Settings:
     provider: str  # "anthropic" | "gemini"
     model: str
     effort: str    # Claude only
+    timeout: float = 90.0  # seconds for one AI call (RUNUT_TIMEOUT)
 
 
 def settings_from_env() -> Settings:
@@ -75,7 +77,12 @@ def settings_from_env() -> Settings:
     model = os.environ.get("RUNUT_MODEL") or DEFAULT_MODELS[provider]
     if not model.startswith(MODEL_PREFIX[provider]):
         raise RunutError(f"RUNUT_MODEL '{model}' is not a {provider} model; check RUNUT_PROVIDER and RUNUT_MODEL.")
-    return Settings(provider=provider, model=model, effort=os.environ.get("RUNUT_EFFORT") or DEFAULT_EFFORT)
+    try:
+        timeout = float(os.environ.get("RUNUT_TIMEOUT") or DEFAULT_TIMEOUT)
+    except ValueError:
+        raise RunutError("RUNUT_TIMEOUT must be a number of seconds, e.g. 90.") from None
+    return Settings(provider=provider, model=model,
+                    effort=os.environ.get("RUNUT_EFFORT") or DEFAULT_EFFORT, timeout=timeout)
 
 
 def build_prompt(sentences: list[Sentence]) -> str:
@@ -116,13 +123,14 @@ def generate_draft(
     if settings.provider == "gemini":
         from runut import gemini
 
-        answer = gemini.ask(client or gemini.make_client(), system=SYSTEM_PROMPT, prompt=prompt,
-                            model=settings.model, sleep=sleep)
+        answer = gemini.ask(client or gemini.make_client(timeout=settings.timeout), system=SYSTEM_PROMPT,
+                            prompt=prompt, model=settings.model, timeout=settings.timeout, sleep=sleep)
     else:
         from runut import claude
 
-        answer = claude.ask(client or claude.make_client(), system=SYSTEM_PROMPT, prompt=prompt,
-                            model=settings.model, effort=settings.effort)
+        answer = claude.ask(client or claude.make_client(timeout=settings.timeout), system=SYSTEM_PROMPT,
+                            prompt=prompt, model=settings.model, effort=settings.effort,
+                            timeout=settings.timeout)
 
     record = {
         "key": key,

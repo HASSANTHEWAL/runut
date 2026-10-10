@@ -45,6 +45,12 @@ def test_settings_default_to_claude_sonnet_and_can_be_overridden(monkeypatch):
     assert settings_from_env() == Settings(provider="anthropic", model="claude-opus-5-5", effort="medium")
 
 
+def test_time_limit_defaults_to_90_seconds(monkeypatch):
+    assert settings_from_env().timeout == 90
+    monkeypatch.setenv("RUNUT_TIMEOUT", "120")
+    assert settings_from_env().timeout == 120
+
+
 def test_gemini_provider_defaults_to_a_free_tier_flash_model(monkeypatch):
     monkeypatch.setenv("RUNUT_PROVIDER", "gemini")
     assert settings_from_env().model == "gemini-3.8-flash"

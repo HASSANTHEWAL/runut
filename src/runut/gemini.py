@@ -22,6 +22,7 @@ from typing import Callable
 from pydantic import ValidationError
 
 from runut.answer import Answer, RunutError
+from runut.progress import waiting
 from runut.schema import RunutDraft
 
 WARNING = ("Free tier: Google may use this text to improve its products. "
@@ -30,9 +31,21 @@ DEFAULT_WAIT = 30   # seconds, when Google suggests no delay
 MAX_WAIT = 60       # a longer suggested delay means the daily quota is used up
 
 
-def make_client():
+def client_options(*, timeout: float):
+    from google.genai import types
+
+    return types.HttpOptions(
+        timeout=int(timeout * 1000),  # milliseconds; one attempt, never retried on timeout
+        # Retry server errors only; 429 is handled below, exactly once.
+        retry_options=types.HttpRetryOptions(http_status_codes=[500, 502, 503, 504]),
+    )
+
+
+def make_client(*, timeout: float):
     # Only check that the variable is set. We pass it on explicitly, because
     # the SDK would otherwise prefer GOOGLE_API_KEY if that is also set.
+    # The SDK sends any key, including the new "AQ." auth keys, in the
+    # x-goog-api-key header, as the "Using Gemini API keys" docs describe.
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
         raise RunutError(
@@ -40,11 +53,8 @@ def make_client():
             "Put the key in .env (see .env.example)."
         )
     from google import genai
-    from google.genai import types
 
-    # Retry server errors only; 429 is handled below, exactly once.
-    retry = types.HttpRetryOptions(http_status_codes=[500, 502, 503, 504])
-    return genai.Client(api_key=key, http_options=types.HttpOptions(retry_options=retry))
+    return genai.Client(api_key=key, http_options=client_options(timeout=timeout))
 
 
 def _status(exc: Exception) -> int | None:
@@ -73,7 +83,12 @@ def _call(client, *, system: str, prompt: str, model: str):
     )
 
 
-def _explain(exc: Exception, model: str) -> RunutError:
+def _explain(exc: Exception, model: str, timeout: float) -> RunutError:
+    if "Timeout" in type(exc).__name__:
+        return RunutError(
+            f"Gemini did not answer within {timeout:g} s. It may be busy: try again in a few "
+            "minutes, or allow more time with RUNUT_TIMEOUT (seconds)."
+        )
     status = _status(exc)
     if status in (401, 403):
         return RunutError("The Gemini API key was rejected. Check GEMINI_API_KEY in .env.")
@@ -86,11 +101,12 @@ def _explain(exc: Exception, model: str) -> RunutError:
     return RunutError(f"Could not reach the Gemini API ({type(exc).__name__}). Check the internet connection.")
 
 
-def ask(client, *, system: str, prompt: str, model: str,
+def ask(client, *, system: str, prompt: str, model: str, timeout: float = 90,
         sleep: Callable[[float], None] = time.sleep) -> Answer:
     try:
         try:
-            interaction = _call(client, system=system, prompt=prompt, model=model)
+            with waiting("Gemini", limit=timeout):
+                interaction = _call(client, system=system, prompt=prompt, model=model)
         except Exception as exc:
             if _status(exc) != 429:
                 raise
@@ -105,7 +121,8 @@ def ask(client, *, system: str, prompt: str, model: str,
                   file=sys.stderr)
             sleep(wait)
             try:
-                interaction = _call(client, system=system, prompt=prompt, model=model)
+                with waiting("Gemini", limit=timeout):
+                    interaction = _call(client, system=system, prompt=prompt, model=model)
             except Exception as again:
                 if _status(again) == 429:
                     raise RunutError(
@@ -117,7 +134,7 @@ def ask(client, *, system: str, prompt: str, model: str,
     except RunutError:
         raise
     except Exception as exc:
-        raise _explain(exc, model) from exc
+        raise _explain(exc, model, timeout) from exc
 
     if interaction.status != "completed":
         problems = "; ".join(str(e) for e in (getattr(interaction, "errors", None) or []))

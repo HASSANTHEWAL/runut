@@ -113,6 +113,29 @@ def test_answer_that_does_not_fit_the_schema_is_an_error(sentences, tmp_path):
                        client=FakeGemini(done(text='{"actors": []}')))
 
 
+class APITimeoutError(Exception):
+    """Same class name the SDK raises when the time limit runs out."""
+
+
+def test_time_limit_is_a_clear_error_not_a_hang(sentences, tmp_path):
+    with pytest.raises(RunutError, match="within 90 s"):
+        generate_draft(sentences, settings=GEMINI, cache_dir=tmp_path, client=FakeGemini(APITimeoutError()))
+    assert not list(tmp_path.glob("*.json"))
+
+
+def test_says_it_is_waiting_for_gemini(sentences, tmp_path, capsys):
+    generate_draft(sentences, settings=GEMINI, cache_dir=tmp_path, client=FakeGemini(done()))
+    assert "Waiting for Gemini" in capsys.readouterr().err
+
+
+def test_client_options_have_the_time_limit_and_no_429_retry():
+    from runut.gemini import client_options
+
+    options = client_options(timeout=90)
+    assert options.timeout == 90_000  # milliseconds
+    assert 429 not in options.retry_options.http_status_codes
+
+
 def test_missing_gemini_key_is_a_clear_error(sentences, tmp_path):
     with pytest.raises(RunutError, match="GEMINI_API_KEY"):
         generate_draft(sentences, settings=GEMINI, cache_dir=tmp_path)

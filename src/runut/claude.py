@@ -14,31 +14,33 @@ import anthropic
 from pydantic import ValidationError
 
 from runut.answer import Answer, RunutError
+from runut.progress import waiting
 from runut.schema import RunutDraft
 
 MAX_TOKENS = 16000
 
 
-def make_client():
+def make_client(*, timeout: float):
     # Only check that the variable is set; the SDK reads the value itself.
     if not os.environ.get("ANTHROPIC_API_KEY"):
         raise RunutError(
             "ANTHROPIC_API_KEY is not set and there is no saved answer for this SOP. "
             "Put the key in .env (see .env.example), or use RUNUT_PROVIDER=gemini."
         )
-    return anthropic.Anthropic()
+    return anthropic.Anthropic(timeout=timeout)
 
 
-def ask(client, *, system: str, prompt: str, model: str, effort: str) -> Answer:
+def ask(client, *, system: str, prompt: str, model: str, effort: str, timeout: float = 90) -> Answer:
     try:
-        response = client.messages.parse(
-            model=model,
-            max_tokens=MAX_TOKENS,
-            system=system,
-            messages=[{"role": "user", "content": prompt}],
-            output_format=RunutDraft,
-            output_config={"effort": effort},
-        )
+        with waiting("Claude", limit=timeout):
+            response = client.messages.parse(
+                model=model,
+                max_tokens=MAX_TOKENS,
+                system=system,
+                messages=[{"role": "user", "content": prompt}],
+                output_format=RunutDraft,
+                output_config={"effort": effort},
+            )
     except anthropic.AuthenticationError as exc:
         raise RunutError("The API key was rejected. Check ANTHROPIC_API_KEY in .env.") from exc
     except anthropic.NotFoundError as exc:
@@ -49,6 +51,9 @@ def ask(client, *, system: str, prompt: str, model: str, effort: str) -> Answer:
         raise RunutError("Rate limited by the API. Wait a minute and try again.") from exc
     except anthropic.APIStatusError as exc:
         raise RunutError(f"API error {exc.status_code}: {exc.message}") from exc
+    except anthropic.APITimeoutError as exc:
+        raise RunutError(f"Claude did not answer within {timeout:g} s. Try again, or allow more time "
+                         "with RUNUT_TIMEOUT (seconds).") from exc
     except anthropic.APIConnectionError as exc:
         raise RunutError("Could not reach the Claude API. Check the internet connection.") from exc
     except ValidationError as exc:

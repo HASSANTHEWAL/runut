@@ -1,0 +1,11 @@
+Prosedur Penggantian Biaya Perjalanan Dinas
+
+1. Karyawan mengisi formulir penggantian biaya dan melampirkan bukti pembayaran (tiket, kuitansi hotel, dll.) paling lambat 7 hari setelah perjalanan dinas selesai.
+2. Karyawan mengirim formulir kepada atasan langsung melalui sistem e-Office.
+3. Atasan langsung memeriksa kelengkapan formulir dan bukti pembayaran.
+4. Jika dokumen belum lengkap, atasan langsung mengembalikan formulir kepada karyawan untuk dilengkapi.
+5. Jika dokumen sudah lengkap, atasan langsung menilai apakah klaim dapat disetujui.
+6. Klaim yang disetujui diteruskan kepada Bagian Keuangan.
+7. Bagian Keuangan memverifikasi bukti pembayaran sesuai Peraturan Direksi No. 12 Tahun 2024 tentang batas biaya, misalnya hotel maksimal Rp 1.250.000 per malam.
+8. Bagian Keuangan mentransfer dana ke rekening karyawan.
+9. Bagian Keuangan mengirim bukti transfer kepada karyawan.

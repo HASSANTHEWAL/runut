@@ -1,6 +1,7 @@
 # Secrets: our Anthropic API key lives here (Phase 3). Never commit it.
 .env
 .env.*
+!.env.example
 
 # Python
 .venv
@@ -16,3 +17,6 @@ dist/
 
 # Corradini et al. (2018) paper: copyrighted (Elsevier), keep it local only.
 docs/understandable_bpmn.pdf
+
+# Runut: saved AI answers (keyed by SOP hash). Local only; may contain SOP text.
+.runut-cache/

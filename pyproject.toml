@@ -5,9 +5,17 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "clarity"
 version = "0.1.0"
-description = "Clarity: checks BPMN 2.0 models against the understandability guidelines of Corradini et al. (2018)"
+description = "Runut turns SOPs into BPMN; Clarity checks BPMN against Corradini et al. (2018)"
 requires-python = ">=3.11"
-dependencies = ["defusedxml>=0.7"]
+dependencies = [
+    "defusedxml>=0.7",
+    # Runut (SOP -> BPMN)
+    "anthropic>=1.13,<2",
+    "pydantic>=2.7",
+    "pdfplumber>=0.11",
+    "python-docx>=1.1",
+    "python-dotenv>=1.0",
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

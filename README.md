@@ -1,0 +1,58 @@
+# Runut + Clarity
+
+Team QuantaLabs, ANGEL Innovation Hackathon 2026.
+
+- **Runut** turns an SOP (Bahasa Indonesia or English) into a BPMN 2.0 model.
+  Every element links back to the SOP sentence it comes from (K1, K2, ...),
+  and anything the SOP leaves open is reported as a gap, never invented.
+- **Clarity** checks any BPMN 2.0 file against the understandability
+  guidelines of Corradini et al. (2018) and gives a score.
+
+## Setup
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -e ".[dev]"
+cp .env.example .env   # then fill in your own key; .env is never committed
+```
+
+## Use
+
+```bash
+# Check a BPMN file
+.venv/bin/python -m clarity check model.bpmn
+
+# SOP -> BPMN (.txt, .pdf or .docx), then check it
+.venv/bin/python -m runut generate fixtures/sop/reimbursement.txt -o out.bpmn --check
+```
+
+Runut saves each AI answer in `.runut-cache/` (not committed), so the same
+SOP gives the same BPMN and is only paid for once. Add `--fresh` to ask again.
+
+## Choosing the AI
+
+Set these in `.env`:
+
+| Variable | Values | Default |
+|---|---|---|
+| `RUNUT_PROVIDER` | `anthropic` or `gemini` | `anthropic` |
+| `RUNUT_MODEL` | a model of that provider | `claude-sonnet-5-5` / `gemini-3.8-flash` |
+| `ANTHROPIC_API_KEY` | your Claude API key | needed for `anthropic` |
+| `GEMINI_API_KEY` | your Google AI Studio key | needed for `gemini` |
+
+Both providers answer in the same schema, and the same checks run on every
+answer. Answers from different providers are cached separately.
+
+> **Gemini (free tier) warning**
+> Free tier: Google may use this text to improve its products. Use only sample or public SOPs, never confidential ones.
+
+The free tier has request limits. When Gemini says "too many requests",
+Runut waits for the delay Google suggests, tries once more, and then stops
+with a message saying when to try again.
+
+## Tests
+
+```bash
+.venv/bin/python -m pytest -q                 # offline, never calls an API
+RUNUT_LIVE=1 .venv/bin/python -m pytest -q -m live   # one real call, with the provider in .env
+```

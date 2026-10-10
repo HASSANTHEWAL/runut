@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Golden fixture: "Manage Amendment" BEFORE re-design.
+Rebuilt from Corradini et al. (2018), Fig. 3 and section 6.1.
+
+The paper marks these violations in Fig. 3:
+  10  Beneficiaries is an open pool with its own process (should be black-box)
+  14, 32  two unlabelled end events
+  17  the XOR join is drawn without its X marker
+  22, 27  XOR split "Req. Accepted?": no default flow; abbreviation "Req."
+  24  "Send Amendment to Commission" has no message flow
+  26, 50  "Discuss with all the involved Organizations about the Amendment":
+          too many details in the label; box bigger than the others
+  19  unbalanced gateways (still violated after the re-design, on purpose)
+  8   (6.1.6) some activities had no description. The paper names only
+      "Send Amendment"; which others lacked one is our reconstruction:
+      Fill and Sign have the descriptions of section 6.1, the rest none.
+
+Layout: positions follow Fig. 3; sizes are bpmn.io defaults, except
+T_Discuss, which is 28% taller (as measured in the figure).
+-->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="Defs_ManageAmendment" targetNamespace="http://example.com/clarity/golden">
+  <bpmn:collaboration id="Collab_ManageAmendment">
+    <bpmn:participant id="Pool_PM" name="Project Management" processRef="Proc_PM" />
+    <bpmn:participant id="Pool_Beneficiaries" name="Beneficiaries" processRef="Proc_Beneficiaries" />
+    <bpmn:messageFlow id="M_Request" sourceRef="B_SendAmendment" targetRef="Catch_Request" />
+  </bpmn:collaboration>
+  <bpmn:process id="Proc_PM" name="Project Management" isExecutable="false">
+    <bpmn:startEvent id="Start" />
+    <bpmn:eventBasedGateway id="Gw_Event" />
+    <bpmn:intermediateCatchEvent id="Catch_Request" name="Request for Amendment">
+      <bpmn:messageEventDefinition id="Catch_Request_def" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="Timer_ProjectEnd" name="By the end of the project">
+      <bpmn:timerEventDefinition id="Timer_ProjectEnd_def" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="T_Fill" name="Fill the Amendment Template">
+      <bpmn:documentation>The coordinator fills the amendment template provided by the EU.</bpmn:documentation>
+      <bpmn:property id="T_Fill_in" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DIA_T_Fill">
+        <bpmn:sourceRef>Data_ToFill</bpmn:sourceRef>
+        <bpmn:targetRef>T_Fill_in</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="DOA_T_Fill">
+        <bpmn:targetRef>Data_Filled</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_Sign" name="Sign the Request">
+      <bpmn:documentation>The coordinator signs the amendment request.</bpmn:documentation>
+      <bpmn:property id="T_Sign_in" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DIA_T_Sign">
+        <bpmn:sourceRef>Data_Filled</bpmn:sourceRef>
+        <bpmn:targetRef>T_Sign_in</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="DOA_T_Sign">
+        <bpmn:targetRef>Data_Signed</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:sendTask id="T_SendCommission" name="Send Amendment to Commission">
+      <bpmn:property id="T_SendCommission_in" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DIA_T_SendCommission">
+        <bpmn:sourceRef>Data_Signed</bpmn:sourceRef>
+        <bpmn:targetRef>T_SendCommission_in</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:sendTask>
+    <bpmn:dataObject id="DataObject_1" />
+    <bpmn:dataObjectReference id="Data_ToFill" name="Amendment Template" dataObjectRef="DataObject_1">
+      <bpmn:dataState id="State_ToFill" name="To Fill" />
+    </bpmn:dataObjectReference>
+    <bpmn:dataObject id="DataObject_2" />
+    <bpmn:dataObjectReference id="Data_Filled" name="Amendment Template" dataObjectRef="DataObject_2">
+      <bpmn:dataState id="State_Filled" name="Filled" />
+    </bpmn:dataObjectReference>
+    <bpmn:dataObject id="DataObject_3" />
+    <bpmn:dataObjectReference id="Data_Signed" name="Amendment Template" dataObjectRef="DataObject_3">
+      <bpmn:dataState id="State_Signed" name="Signed" />
+    </bpmn:dataObjectReference>
+    <bpmn:sequenceFlow id="F_Start" sourceRef="Start" targetRef="Gw_Event" />
+    <bpmn:sequenceFlow id="F_ToCatch" sourceRef="Gw_Event" targetRef="Catch_Request" />
+    <bpmn:sequenceFlow id="F_ToTimer" sourceRef="Gw_Event" targetRef="Timer_ProjectEnd" />
+    <bpmn:sequenceFlow id="F_ToDiscuss" sourceRef="Catch_Request" targetRef="T_Discuss" />
+    <bpmn:sequenceFlow id="F_ToXor" sourceRef="T_Discuss" targetRef="Gw_Accepted" />
+    <bpmn:sequenceFlow id="F_Yes" name="yes" sourceRef="Gw_Accepted" targetRef="T_Fill" />
+    <bpmn:sequenceFlow id="F_No" name="no" sourceRef="Gw_Accepted" targetRef="End_NotAccepted" />
+    <bpmn:sequenceFlow id="F_ToSign" sourceRef="T_Fill" targetRef="T_Sign" />
+    <bpmn:sequenceFlow id="F_ToSend" sourceRef="T_Sign" targetRef="T_SendCommission" />
+    <bpmn:task id="T_Discuss" name="Discuss with all the involved Organizations about the Amendment" />
+    <bpmn:exclusiveGateway id="Gw_Accepted" name="Req. Accepted?" />
+    <bpmn:endEvent id="End_NotAccepted" />
+    <bpmn:exclusiveGateway id="Gw_Join" />
+    <bpmn:endEvent id="End_Accepted" />
+    <bpmn:sequenceFlow id="F_ToJoin" sourceRef="T_SendCommission" targetRef="Gw_Join" />
+    <bpmn:sequenceFlow id="F_TimerToJoin" sourceRef="Timer_ProjectEnd" targetRef="Gw_Join" />
+    <bpmn:sequenceFlow id="F_ToEnd" sourceRef="Gw_Join" targetRef="End_Accepted" />
+  </bpmn:process>
+  <bpmn:process id="Proc_Beneficiaries" name="Beneficiaries" isExecutable="false">
+    <bpmn:startEvent id="B_Start" />
+    <bpmn:sendTask id="B_SendAmendment" name="Send Amendment" />
+    <bpmn:endEvent id="B_End" />
+    <bpmn:sequenceFlow id="BF1" sourceRef="B_Start" targetRef="B_SendAmendment" />
+    <bpmn:sequenceFlow id="BF2" sourceRef="B_SendAmendment" targetRef="B_End" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Collab_ManageAmendment">
+      <bpmndi:BPMNShape id="Data_ToFill_di" bpmnElement="Data_ToFill">
+        <dc:Bounds x="700" y="280" width="36" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Data_Filled_di" bpmnElement="Data_Filled">
+        <dc:Bounds x="850" y="280" width="36" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Data_Signed_di" bpmnElement="Data_Signed">
+        <dc:Bounds x="1000" y="280" width="36" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
+        <dc:Bounds x="160" y="152" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_Event_di" bpmnElement="Gw_Event">
+        <dc:Bounds x="240" y="145" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Catch_Request_di" bpmnElement="Catch_Request">
+        <dc:Bounds x="380" y="152" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Timer_ProjectEnd_di" bpmnElement="Timer_ProjectEnd">
+        <dc:Bounds x="560" y="352" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_Accepted_di" bpmnElement="Gw_Accepted" isMarkerVisible="true">
+        <dc:Bounds x="630" y="145" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_NotAccepted_di" bpmnElement="End_NotAccepted">
+        <dc:Bounds x="637" y="60" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Fill_di" bpmnElement="T_Fill">
+        <dc:Bounds x="740" y="130" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Sign_di" bpmnElement="T_Sign">
+        <dc:Bounds x="890" y="130" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_SendCommission_di" bpmnElement="T_SendCommission">
+        <dc:Bounds x="1040" y="130" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_PM_di" bpmnElement="Pool_PM" isHorizontal="true">
+        <dc:Bounds x="100" y="40" width="1500" height="400" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Discuss_di" bpmnElement="T_Discuss">
+        <dc:Bounds x="470" y="119" width="100" height="102" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_Join_di" bpmnElement="Gw_Join" isMarkerVisible="false">
+        <dc:Bounds x="1200" y="145" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Accepted_di" bpmnElement="End_Accepted">
+        <dc:Bounds x="1300" y="152" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_Beneficiaries_di" bpmnElement="Pool_Beneficiaries" isHorizontal="true">
+        <dc:Bounds x="100" y="480" width="800" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_Start_di" bpmnElement="B_Start">
+        <dc:Bounds x="270" y="542" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_SendAmendment_di" bpmnElement="B_SendAmendment">
+        <dc:Bounds x="348" y="520" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_End_di" bpmnElement="B_End">
+        <dc:Bounds x="500" y="542" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="F_Start_di" bpmnElement="F_Start">
+        <di:waypoint x="196" y="170" />
+        <di:waypoint x="240" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_ToCatch_di" bpmnElement="F_ToCatch">
+        <di:waypoint x="290" y="170" />
+        <di:waypoint x="380" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_ToTimer_di" bpmnElement="F_ToTimer">
+        <di:waypoint x="265" y="195" />
+        <di:waypoint x="265" y="370" />
+        <di:waypoint x="560" y="370" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_ToDiscuss_di" bpmnElement="F_ToDiscuss">
+        <di:waypoint x="416" y="170" />
+        <di:waypoint x="470" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_ToXor_di" bpmnElement="F_ToXor">
+        <di:waypoint x="570" y="170" />
+        <di:waypoint x="630" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Yes_di" bpmnElement="F_Yes">
+        <di:waypoint x="680" y="170" />
+        <di:waypoint x="740" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_No_di" bpmnElement="F_No">
+        <di:waypoint x="655" y="145" />
+        <di:waypoint x="655" y="96" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_ToSign_di" bpmnElement="F_ToSign">
+        <di:waypoint x="840" y="170" />
+        <di:waypoint x="890" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_ToSend_di" bpmnElement="F_ToSend">
+        <di:waypoint x="990" y="170" />
+        <di:waypoint x="1040" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DIA_T_Fill_di" bpmnElement="DIA_T_Fill">
+        <di:waypoint x="736" y="305" />
+        <di:waypoint x="770" y="305" />
+        <di:waypoint x="770" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DIA_T_Sign_di" bpmnElement="DIA_T_Sign">
+        <di:waypoint x="886" y="305" />
+        <di:waypoint x="920" y="305" />
+        <di:waypoint x="920" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DIA_T_SendCommission_di" bpmnElement="DIA_T_SendCommission">
+        <di:waypoint x="1036" y="305" />
+        <di:waypoint x="1070" y="305" />
+        <di:waypoint x="1070" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_T_Fill_di" bpmnElement="DOA_T_Fill">
+        <di:waypoint x="810" y="210" />
+        <di:waypoint x="810" y="260" />
+        <di:waypoint x="868" y="260" />
+        <di:waypoint x="868" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_T_Sign_di" bpmnElement="DOA_T_Sign">
+        <di:waypoint x="960" y="210" />
+        <di:waypoint x="960" y="260" />
+        <di:waypoint x="1018" y="260" />
+        <di:waypoint x="1018" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_ToJoin_di" bpmnElement="F_ToJoin">
+        <di:waypoint x="1140" y="170" />
+        <di:waypoint x="1200" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_TimerToJoin_di" bpmnElement="F_TimerToJoin">
+        <di:waypoint x="596" y="370" />
+        <di:waypoint x="1225" y="370" />
+        <di:waypoint x="1225" y="195" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_ToEnd_di" bpmnElement="F_ToEnd">
+        <di:waypoint x="1250" y="170" />
+        <di:waypoint x="1300" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BF1_di" bpmnElement="BF1">
+        <di:waypoint x="306" y="560" />
+        <di:waypoint x="348" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BF2_di" bpmnElement="BF2">
+        <di:waypoint x="448" y="560" />
+        <di:waypoint x="500" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M_Request_di" bpmnElement="M_Request">
+        <di:waypoint x="398" y="520" />
+        <di:waypoint x="398" y="188" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

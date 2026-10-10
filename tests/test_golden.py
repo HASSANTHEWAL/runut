@@ -21,7 +21,7 @@ PROBLEM = {V, NR}  # the paper does not say which of the two, only "not met"
 # Every guideline the paper discusses in section 6.1.
 PAPER_IDS = {4, 8, 10, 14, 17, 19, 22, 24, 26, 27, 32, 50}
 # Ones Clarity does not check yet. They must never show up as passed.
-NOT_IMPLEMENTED = {4: "Keep the model symmetric (6.1.5: traded off against ID 14)"}
+NOT_IMPLEMENTED = {4: "Apply symmetric modelling (6.1.5: traded off against ID 14)"}
 
 # Before (Fig. 3): allowed statuses, and the elements the paper marks.
 BEFORE = {

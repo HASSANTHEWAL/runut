@@ -12,6 +12,7 @@ from dotenv import load_dotenv
 
 from runut.bpmn import to_bpmn
 from runut.checks import clean
+from runut.gemini import WARNING as GEMINI_WARNING
 from runut.llm import DEFAULT_CACHE_DIR, RunutError, generate_draft, settings_from_env
 from runut.sop import Sentence, load_sop, split_sentences
 
@@ -31,11 +32,13 @@ def _generate(args: argparse.Namespace) -> int:
         raise RunutError(f"No text found in {path.name}.")
     settings = settings_from_env()
     cache_dir = Path(os.environ.get("RUNUT_CACHE_DIR") or DEFAULT_CACHE_DIR)
+    if settings.provider == "gemini":
+        print(f"WARNING: {GEMINI_WARNING}\n")
     print(f"Read {len(sentences)} sentences (K1-K{len(sentences)}) from {path.name}")
 
     draft, cached = generate_draft(sentences, settings=settings, cache_dir=cache_dir, fresh=args.fresh)
     print("Using the saved answer for this SOP (use --fresh to ask again)" if cached
-          else f"New answer from {settings.model} (effort {settings.effort}), saved in {cache_dir}/")
+          else f"New answer from {settings.provider} {settings.model}, saved in {cache_dir}/")
 
     result = clean(draft, sentences)
     d = result.draft

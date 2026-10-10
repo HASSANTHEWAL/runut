@@ -37,6 +37,19 @@ def test_generate_from_cache_writes_bpmn_and_reports_the_gap(cache, tmp_path, ca
     assert model.processes[0].name == "Prosedur Penggantian Biaya Perjalanan Dinas"  # the SOP's title
 
 
+def test_gemini_provider_prints_the_free_tier_warning(cache, tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("RUNUT_PROVIDER", "gemini")
+    main(["generate", str(SOP), "-o", str(tmp_path / "out.bpmn")])
+    captured = capsys.readouterr()
+    assert ("Free tier: Google may use this text to improve its products. "
+            "Use only sample or public SOPs, never confidential ones.") in captured.out + captured.err
+
+
+def test_anthropic_provider_has_no_free_tier_warning(cache, tmp_path, capsys):
+    main(["generate", str(SOP), "-o", str(tmp_path / "out.bpmn")])
+    assert "Free tier" not in capsys.readouterr().out
+
+
 def test_check_flag_prints_the_clarity_report(cache, tmp_path, capsys):
     assert main(["generate", str(SOP), "-o", str(tmp_path / "out.bpmn"), "--check"]) == 0
     text = capsys.readouterr().out
@@ -73,3 +86,4 @@ def test_live_generation_on_the_sample_sop(tmp_path, monkeypatch, capsys):
     assert all(e.documentation and e.documentation.startswith("K") for e in model.elements)
     printed = capsys.readouterr().out
     assert "gap" in printed  # the SOP never says what happens to a rejected claim
+    # Uses whichever RUNUT_PROVIDER is set (anthropic by default, or gemini).

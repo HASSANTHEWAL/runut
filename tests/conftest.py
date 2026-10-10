@@ -21,5 +21,6 @@ def _no_real_api(monkeypatch, request):
     """
     if request.node.get_closest_marker("live"):
         return
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    for key in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "RUNUT_PROVIDER", "RUNUT_MODEL"):
+        monkeypatch.delenv(key, raising=False)
     monkeypatch.setattr("runut.cli.load_dotenv", lambda *a, **k: False, raising=False)

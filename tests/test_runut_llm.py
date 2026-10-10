@@ -34,16 +34,30 @@ def sentences():
     return split_sentences(load_sop(SOP_DIR / "reimbursement.txt"))
 
 
-SETTINGS = Settings(model="claude-sonnet-5-5", effort="high")
+SETTINGS = Settings(provider="anthropic", model="claude-sonnet-5-5", effort="high")
 
 
-def test_settings_default_to_sonnet_and_can_be_overridden(monkeypatch):
-    monkeypatch.delenv("RUNUT_MODEL", raising=False)
+def test_settings_default_to_claude_sonnet_and_can_be_overridden(monkeypatch):
     monkeypatch.delenv("RUNUT_EFFORT", raising=False)
-    assert settings_from_env() == Settings(model="claude-sonnet-5-5", effort="high")
+    assert settings_from_env() == Settings(provider="anthropic", model="claude-sonnet-5-5", effort="high")
     monkeypatch.setenv("RUNUT_MODEL", "claude-opus-5-5")
     monkeypatch.setenv("RUNUT_EFFORT", "medium")
-    assert settings_from_env() == Settings(model="claude-opus-5-5", effort="medium")
+    assert settings_from_env() == Settings(provider="anthropic", model="claude-opus-5-5", effort="medium")
+
+
+def test_gemini_provider_defaults_to_a_free_tier_flash_model(monkeypatch):
+    monkeypatch.setenv("RUNUT_PROVIDER", "gemini")
+    assert settings_from_env().model == "gemini-3.8-flash"
+
+
+def test_unknown_provider_or_mismatched_model_is_an_error(monkeypatch):
+    monkeypatch.setenv("RUNUT_PROVIDER", "openai")
+    with pytest.raises(RunutError, match="RUNUT_PROVIDER"):
+        settings_from_env()
+    monkeypatch.setenv("RUNUT_PROVIDER", "gemini")
+    monkeypatch.setenv("RUNUT_MODEL", "claude-sonnet-5-5")
+    with pytest.raises(RunutError, match="RUNUT_MODEL"):
+        settings_from_env()
 
 
 def test_calls_structured_outputs_without_temperature(sentences, tmp_path):
@@ -78,7 +92,7 @@ def test_fresh_skips_the_cache(sentences, tmp_path):
 
 
 def test_other_text_or_model_gets_another_key(sentences):
-    other_model = Settings(model="claude-opus-5-5", effort="high")
+    other_model = Settings(provider="anthropic", model="claude-opus-5-5", effort="high")
     edited = split_sentences(load_sop(SOP_DIR / "reimbursement.txt").replace("7 hari", "14 hari"))
     keys = {cache_key(sentences, SETTINGS), cache_key(sentences, other_model), cache_key(edited, SETTINGS)}
     assert len(keys) == 3

@@ -13,3 +13,6 @@ dist/
 
 # macOS
 .DS_Store
+
+# Corradini et al. (2018) paper: copyrighted (Elsevier), keep it local only.
+docs/understandable_bpmn.pdf

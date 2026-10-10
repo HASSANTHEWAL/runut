@@ -49,3 +49,16 @@ def test_id27_checks_gateway_labels_too():
     assert r.status is Status.VIOLATED
     assert {(v.element_id, v.measured) for v in r.violations} == {("Gw_Req", "Req.")}
     assert run(34, "id27_gateway").status is Status.RESPECTED
+
+
+def test_id27_final_full_stop_is_punctuation():
+    # "Cek data." and "Periksa stok." end a sentence; they are not abbreviations.
+    # A known abbreviation at the end ("dll.") and a dotted word in the middle
+    # ("Req.") are still flagged, and so is an all-caps word before the stop.
+    r = run(27, "id27_final_stop")
+    assert r.status is Status.VIOLATED
+    assert {(v.element_id, v.measured) for v in r.violations} == {
+        ("T_Dll", "dll."),
+        ("T_Mid", "Req."),
+        ("T_CapsEnd", "HRD"),
+    }

@@ -39,10 +39,16 @@ def _label_problems(label: str, config: Config) -> list[tuple[str, str]]:
     type_words = {w.casefold() for w in config["element_type_words"]}
     max_caps = config["abbreviation_max_caps"]
     max_dotted = config["abbreviation_max_dotted"]
+    known = {w.casefold() for w in config["known_abbreviations"]}
 
     problems = []
-    for raw in label.split():
+    words = label.split()
+    for i, raw in enumerate(words):
         word = raw.strip(",;:!?()\"'")
+        # A full stop that ends the label is punctuation ("Cek data."),
+        # unless the word is a known abbreviation ("Arsipkan surat dll.").
+        if i == len(words) - 1 and word.endswith(".") and word.casefold() not in known:
+            word = word.rstrip(".")
         bare = word.rstrip(".").casefold()
         if bare in conjunctions:
             problems.append((word, "conjunction: the label may describe two activities"))

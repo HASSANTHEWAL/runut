@@ -16,6 +16,10 @@ element_type_words = ["task", "tugas", "proses", "process", "gateway", "event", 
 # or a short word ending in a dot (e.g. "Req.", "dll.").
 abbreviation_max_caps = 4
 abbreviation_max_dotted = 5
+# A full stop at the end of a label is read as punctuation ("Cek data."),
+# except for these abbreviations, which are flagged wherever they appear
+# ("req." is the paper's own example in 6.1.4).
+known_abbreviations = ["dll.", "dsb.", "dst.", "req."]
 # Gateway labels are checked here too: ID 34 only checks that an XOR split is
 # a question, not the words in it (paper 6.1.4: "Req. accepted?" breaks ID 27).
 apply_to = ["activity", "event", "gateway"]

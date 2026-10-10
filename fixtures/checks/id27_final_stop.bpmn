@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start" name="Permohonan diterima." />
+    <bpmn:task id="T_Data" name="Cek data." />
+    <bpmn:task id="T_Stok" name="Periksa stok." />
+    <bpmn:task id="T_Dll" name="Arsipkan surat dll." />
+    <bpmn:task id="T_Mid" name="Kirim Req. ke atasan" />
+    <bpmn:task id="T_CapsEnd" name="Kirim ke HRD." />
+    <bpmn:endEvent id="End" name="Permohonan selesai" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="T_Data" />
+    <bpmn:sequenceFlow id="F2" sourceRef="T_Data" targetRef="T_Stok" />
+    <bpmn:sequenceFlow id="F3" sourceRef="T_Stok" targetRef="T_Dll" />
+    <bpmn:sequenceFlow id="F4" sourceRef="T_Dll" targetRef="T_Mid" />
+    <bpmn:sequenceFlow id="F5" sourceRef="T_Mid" targetRef="T_CapsEnd" />
+    <bpmn:sequenceFlow id="F6" sourceRef="T_CapsEnd" targetRef="End" />
+  </bpmn:process>
+
+</bpmn:definitions>

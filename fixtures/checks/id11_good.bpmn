@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <!-- Every leaf lane has an activity or an intermediate event. Lane_Office has
+       only child lanes, so it is judged through them. Lane_Mgr has a message event. -->
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:laneSet id="LS1">
+      <bpmn:lane id="Lane_Office" name="Kantor">
+        <bpmn:childLaneSet id="LS2">
+          <bpmn:lane id="Lane_Staff" name="Staf">
+            <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+            <bpmn:flowNodeRef>T_Submit</bpmn:flowNodeRef>
+          </bpmn:lane>
+          <bpmn:lane id="Lane_Mgr" name="Manajer">
+            <bpmn:flowNodeRef>Wait</bpmn:flowNodeRef>
+            <bpmn:flowNodeRef>End</bpmn:flowNodeRef>
+          </bpmn:lane>
+        </bpmn:childLaneSet>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Fin" name="Keuangan">
+        <bpmn:flowNodeRef>T_Pay</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Klaim dibuat" />
+    <bpmn:task id="T_Submit" name="Ajukan Klaim" />
+    <bpmn:intermediateCatchEvent id="Wait" name="Persetujuan diterima">
+      <bpmn:messageEventDefinition id="MD1" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:task id="T_Pay" name="Bayar Klaim" />
+    <bpmn:endEvent id="End" name="Klaim dibayar" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="T_Submit" />
+    <bpmn:sequenceFlow id="F2" sourceRef="T_Submit" targetRef="Wait" />
+    <bpmn:sequenceFlow id="F3" sourceRef="Wait" targetRef="T_Pay" />
+    <bpmn:sequenceFlow id="F4" sourceRef="T_Pay" targetRef="End" />
+  </bpmn:process>
+
+</bpmn:definitions>

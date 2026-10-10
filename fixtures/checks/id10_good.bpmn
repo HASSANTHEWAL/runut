@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <!-- Main pool with the process; the bank is a black-box pool, linked by message flows. -->
+  <bpmn:collaboration id="Collab_1">
+    <bpmn:participant id="Pool_Office" name="Kantor" processRef="Proc_Office" />
+    <bpmn:participant id="Pool_Bank" name="Bank" />
+    <bpmn:messageFlow id="M1" sourceRef="T_Send" targetRef="Pool_Bank" />
+    <bpmn:messageFlow id="M2" sourceRef="Pool_Bank" targetRef="Catch_Reply" />
+  </bpmn:collaboration>
+  <bpmn:process id="Proc_Office" name="Kantor">
+    <bpmn:startEvent id="Start" name="Transfer diminta" />
+    <bpmn:sendTask id="T_Send" name="Kirim Permintaan" />
+    <bpmn:intermediateCatchEvent id="Catch_Reply" name="Balasan diterima">
+      <bpmn:messageEventDefinition id="MsgDef_1" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:task id="T_Record" name="Catat Transfer" />
+    <bpmn:endEvent id="End" name="Transfer selesai" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="T_Send" />
+    <bpmn:sequenceFlow id="F2" sourceRef="T_Send" targetRef="Catch_Reply" />
+    <bpmn:sequenceFlow id="F3" sourceRef="Catch_Reply" targetRef="T_Record" />
+    <bpmn:sequenceFlow id="F4" sourceRef="T_Record" targetRef="End" />
+  </bpmn:process>
+
+</bpmn:definitions>

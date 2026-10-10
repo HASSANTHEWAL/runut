@@ -1,12 +1,12 @@
-"""Notation guidelines (PRD table 5): ID 16, 17, 18, 19, 20, 21, 22."""
+"""Notation guidelines (PRD table 5): ID 10, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24."""
 
 from __future__ import annotations
 
 from collections import deque
 
 from clarity import graph
-from clarity.framework import Config, Guideline, Outcome, Violation
-from clarity.model import Model
+from clarity.framework import Config, Guideline, Outcome, Status, Violation
+from clarity.model import SCOPE_TYPES, Model
 
 CATEGORY = "Notation"
 
@@ -17,6 +17,129 @@ def _has_gateways(model: Model) -> bool:
 
 def _counts(model: Model, element_id: str) -> tuple[int, int]:
     return len(model.incoming(element_id)), len(model.outgoing(element_id))
+
+
+def _violated_or_review(violated: list[Violation], review: list[Violation]) -> Outcome:
+    """Violated if anything is clearly wrong; else needs_review if a person must
+    look; else respected. All findings are reported either way."""
+    if violated:
+        return Outcome(Status.VIOLATED, tuple(violated + review))
+    return Outcome.from_violations(review, status_if_any=Status.NEEDS_REVIEW)
+
+
+# ---- ID 10: Use pools consistently ---------------------------------------
+
+def _id10_applies(model: Model) -> bool:
+    return len(model.pools) > 1  # a collaboration of several pools
+
+
+def _id10_check(model: Model, config: Config) -> Outcome:
+    size = {p.id: sum(1 for e in model.elements if e.pool_id == p.id) for p in model.pools}
+    main = max(model.pools, key=lambda p: size[p.id])  # ties: the first pool in the file
+    linked = {model.pool_of(m.source) for m in model.message_flows}
+    linked |= {model.pool_of(m.target) for m in model.message_flows}
+    violated, review = [], []
+    for pool in model.pools:
+        label = pool.name or pool.id
+        if pool.id not in linked:
+            violated.append(Violation(
+                element_id=pool.id,
+                message=f"Pool '{label}' has no message flow to any other pool.",
+                measured="0 message flows", threshold=">= 1 message flow",
+                suggestion="Show how this participant talks to the others with a message flow, or remove the pool.",
+            ))
+        if pool.id != main.id and size[pool.id] > 0:
+            review.append(Violation(
+                element_id=pool.id,
+                message=f"Pool '{label}' shows its internal process, but it is not the main pool '{main.name or main.id}'.",
+                measured=f"{size[pool.id]} elements inside", threshold="black-box pool for external participants",
+                suggestion="If this is an external participant, draw it as an empty (black-box) pool and keep only the message flows.",
+            ))
+    return _violated_or_review(violated, review)
+
+
+# ---- ID 11: Use lanes consistently ---------------------------------------
+
+LANE_WORK_EVENTS = frozenset({"intermediateCatchEvent", "intermediateThrowEvent", "boundaryEvent"})
+
+
+def _id11_applies(model: Model) -> bool:
+    return bool(model.lanes)
+
+
+def _id11_check(model: Model, config: Config) -> Outcome:
+    parents = {lane.parent_id for lane in model.lanes}
+    violations = []
+    # A lane with child lanes holds no elements itself: judge it through its children.
+    for lane in (lane for lane in model.lanes if lane.id not in parents):
+        has_work = any(
+            e.lane_id == lane.id and (e.is_activity or e.type in LANE_WORK_EVENTS)
+            for e in model.elements
+        )
+        if not has_work:
+            violations.append(Violation(
+                element_id=lane.id,
+                message=f"Lane '{lane.name or lane.id}' has no activity and no intermediate event.",
+                measured="0 activities or intermediate events", threshold=">= 1",
+                suggestion="Remove the lane, or move the work this role does into it.",
+            ))
+    return Outcome.from_violations(violations)
+
+
+# ---- ID 14: Use end events consistently ----------------------------------
+
+def _has_end_events(model: Model) -> bool:
+    return any(e.type == "endEvent" for e in model.elements)
+
+
+def _id14_check(model: Model, config: Config) -> Outcome:
+    violated, review = [], []
+    for scope in model.scopes():
+        ends = [e for e in model.children_of(scope) if e.type == "endEvent"]
+        if len(ends) < 2:
+            continue
+        by_label: dict[str, list] = {}
+        for e in ends:
+            if e.name:
+                by_label.setdefault(e.name.casefold(), []).append(e)
+        same = [group for group in by_label.values() if len(group) > 1]
+        if same:
+            violated += [
+                Violation(
+                    element_id=e.id,
+                    message=f"End events with the same label '{e.name}' describe the same end state.",
+                    measured=f"{len(group)} end events", threshold=1,
+                    suggestion="Merge them into one end event.",
+                )
+                for group in same for e in group
+            ]
+            continue
+        review += [
+            Violation(
+                element_id=e.id,
+                message=f"'{scope}' has {len(ends)} end events; check whether any of them mean the same end state.",
+                measured=len(ends), threshold=1,
+                suggestion="Merge end events that mean the same state; give distinct ones clear, different labels.",
+            )
+            for e in ends
+        ]
+    return _violated_or_review(violated, review)
+
+
+# ---- ID 15: Restrict usage of terminate end events -----------------------
+
+def _id15_check(model: Model, config: Config) -> Outcome:
+    violations = [
+        Violation(
+            element_id=e.id,
+            message=f"'{e.name or e.id}' is a terminate end event.",
+            measured="terminateEventDefinition", threshold="no terminate end events",
+            suggestion="Use a plain end event; a terminate event also stops every other running branch, which readers easily miss.",
+        )
+        for e in model.elements
+        if e.type == "endEvent" and "terminateEventDefinition" in e.event_definitions
+    ]
+    return Outcome.from_violations(violations)
 
 
 # ---- ID 16: Use explicit gateways ----------------------------------------
@@ -236,7 +359,77 @@ def _id22_check(model: Model, config: Config) -> Outcome:
     return Outcome.from_violations(violations)
 
 
+# ---- ID 24: Use message flows -------------------------------------------
+
+CATCH_EVENTS = frozenset({"startEvent", "intermediateCatchEvent", "boundaryEvent"})
+
+
+def _message_direction(e) -> str | None:
+    """'in' if the element waits for a message, 'out' if it sends one."""
+    if e.type == "sendTask":
+        return "out"
+    if e.type == "receiveTask":
+        return "in"
+    if e.is_event and "messageEventDefinition" in e.event_definitions:
+        return "in" if e.type in CATCH_EVENTS else "out"
+    return None
+
+
+def _collapsed_sub_processes(model: Model) -> list:
+    return [
+        e for e in model.elements
+        if e.type in SCOPE_TYPES and e.id in model.shape_by_id
+        and model.shape_by_id[e.id].is_expanded is False
+    ]
+
+
+def _id24_applies(model: Model) -> bool:
+    ends = {m.source for m in model.message_flows} | {m.target for m in model.message_flows}
+    return (any(_message_direction(e) for e in model.elements)
+            or any(s.id in ends for s in _collapsed_sub_processes(model)))
+
+
+def _id24_check(model: Model, config: Config) -> Outcome:
+    sends = {m.source for m in model.message_flows}
+    receives = {m.target for m in model.message_flows}
+    violations = []
+    for e in model.elements:
+        direction = _message_direction(e)
+        if direction is None:
+            continue
+        has_flow = e.id in (receives if direction == "in" else sends)
+        if not has_flow:
+            word = "incoming" if direction == "in" else "outgoing"
+            violations.append(Violation(
+                element_id=e.id,
+                message=f"'{e.name or e.id}' {'waits for' if direction == 'in' else 'sends'} a message, but no {word} message flow is drawn.",
+                measured=f"0 {word} message flows", threshold=f">= 1 {word} message flow",
+                suggestion="Draw the message flow to the other participant's pool (add a black-box pool for it if needed).",
+            ))
+    for sub in _collapsed_sub_processes(model):
+        for direction, flows, other in (
+            ("out", [m for m in model.message_flows if m.source == sub.id], "target"),
+            ("in", [m for m in model.message_flows if m.target == sub.id], "source"),
+        ):
+            per_pool: dict = {}
+            for m in flows:
+                per_pool.setdefault(model.pool_of(getattr(m, other)), []).append(m)
+            for pool, same in per_pool.items():
+                if len(same) > 1:
+                    violations.append(Violation(
+                        element_id=sub.id,
+                        message=f"Collapsed sub-process '{sub.name or sub.id}' has {len(same)} {'outgoing' if direction == 'out' else 'incoming'} message flows {'to' if direction == 'out' else 'from'} pool '{pool}'.",
+                        measured=len(same), threshold=1,
+                        suggestion="Combine them into one message flow, or expand the sub-process so readers see which step sends or receives each message.",
+                    ))
+    return Outcome.from_violations(violations)
+
+
 GUIDELINES = [
+    Guideline(10, "Use pools consistently", CATEGORY, _id10_applies, _id10_check),
+    Guideline(11, "Use lanes consistently", CATEGORY, _id11_applies, _id11_check),
+    Guideline(14, "Use end events consistently", CATEGORY, _has_end_events, _id14_check),
+    Guideline(15, "Restrict usage of terminate end events", CATEGORY, _has_end_events, _id15_check),
     Guideline(16, "Use explicit gateways", CATEGORY, _id16_applies, _id16_check),
     Guideline(17, "Mark exclusive gateways", CATEGORY, _id17_applies, _id17_check),
     Guideline(18, "Split and join flows consistently", CATEGORY, _has_gateways, _id18_check),
@@ -244,4 +437,5 @@ GUIDELINES = [
     Guideline(20, "Use meaningful gateways", CATEGORY, _has_gateways, _id20_check),
     Guideline(21, "Minimize inclusive OR gateways", CATEGORY, _has_gateways, _id21_check),
     Guideline(22, "Use default flows", CATEGORY, _id22_applies, _id22_check),
+    Guideline(24, "Use message flows", CATEGORY, _id24_applies, _id24_check),
 ]

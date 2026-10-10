@@ -108,3 +108,77 @@ def test_id19_not_applicable_without_splits():
 def test_id19_mixed_loop_gateway_is_left_to_id18():
     # Gw_Mixed joins and splits at once; ID 18 flags that, ID 19 does not repeat it.
     assert run(19, "id18_bad").status is Status.RESPECTED
+
+
+def test_id10_black_box_external_pool_with_message_flows_respected():
+    assert run(10, "id10_good").status is Status.RESPECTED
+
+
+def test_id10_open_external_pool_needs_review():
+    r = run(10, "id10_review")
+    assert r.status is Status.NEEDS_REVIEW
+    assert ids(r) == {"Pool_Applicant"}  # Pool_Office is the main pool (most nodes)
+
+
+def test_id10_unconnected_pool_violated():
+    r = run(10, "id10_bad")
+    assert r.status is Status.VIOLATED
+    assert ids(r) == {"Pool_Bank", "Pool_Applicant"}
+
+
+def test_id10_single_process_is_not_applicable():
+    assert run(10, "id14_good").status is Status.NOT_APPLICABLE
+
+
+def test_id11_every_leaf_lane_has_work_respected():
+    assert run(11, "id11_good").status is Status.RESPECTED
+
+
+def test_id11_empty_and_gateway_only_lanes_violated():
+    r = run(11, "id11_bad")
+    assert r.status is Status.VIOLATED
+    assert ids(r) == {"Lane_Empty", "Lane_Gw"}
+
+
+def test_id11_without_lanes_is_not_applicable():
+    assert run(11, "id14_good").status is Status.NOT_APPLICABLE
+
+
+def test_id14_single_end_event_respected():
+    assert run(14, "id14_good").status is Status.RESPECTED
+
+
+def test_id14_several_end_events_need_review():
+    r = run(14, "id14_review")
+    assert r.status is Status.NEEDS_REVIEW
+    assert ids(r) == {"End_Yes", "End_No"}
+
+
+def test_id14_end_events_with_same_label_violated():
+    r = run(14, "id14_bad")
+    assert r.status is Status.VIOLATED
+    assert ids(r) == {"End_Yes", "End_No"}
+
+
+def test_id15_plain_end_events_respected():
+    assert run(15, "id15_good").status is Status.RESPECTED
+
+
+def test_id15_terminate_end_event_violated():
+    r = run(15, "id15_bad")
+    assert r.status is Status.VIOLATED
+    assert ids(r) == {"End_No"}
+
+
+def test_id24_every_message_element_has_a_message_flow_respected():
+    assert run(24, "id24_good").status is Status.RESPECTED
+
+
+def test_id24_missing_wrong_way_and_doubled_message_flows_violated():
+    r = run(24, "id24_bad")
+    assert r.status is Status.VIOLATED
+    assert ids(r) == {"T_Send", "T_Receive", "End", "Sub_Verify"}
+
+
+def test_id24_without_message_elements_is_not_applicable():
+    assert run(24, "id14_good").status is Status.NOT_APPLICABLE

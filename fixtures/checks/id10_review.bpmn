@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <!-- External participant drawn as an open pool with its own process: needs review. -->
+  <bpmn:collaboration id="Collab_1">
+    <bpmn:participant id="Pool_Office" name="Kantor" processRef="Proc_Office" />
+    <bpmn:participant id="Pool_Applicant" name="Pemohon" processRef="Proc_Applicant" />
+    <bpmn:messageFlow id="M1" sourceRef="A_Send" targetRef="Catch_Reply" />
+    <bpmn:messageFlow id="M2" sourceRef="T_Send" targetRef="Pool_Applicant" />
+  </bpmn:collaboration>
+  <bpmn:process id="Proc_Office" name="Kantor">
+    <bpmn:startEvent id="Start" name="Transfer diminta" />
+    <bpmn:sendTask id="T_Send" name="Kirim Permintaan" />
+    <bpmn:intermediateCatchEvent id="Catch_Reply" name="Balasan diterima">
+      <bpmn:messageEventDefinition id="MsgDef_1" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:task id="T_Record" name="Catat Transfer" />
+    <bpmn:endEvent id="End" name="Transfer selesai" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="T_Send" />
+    <bpmn:sequenceFlow id="F2" sourceRef="T_Send" targetRef="Catch_Reply" />
+    <bpmn:sequenceFlow id="F3" sourceRef="Catch_Reply" targetRef="T_Record" />
+    <bpmn:sequenceFlow id="F4" sourceRef="T_Record" targetRef="End" />
+  </bpmn:process>
+  <bpmn:process id="Proc_Applicant" name="Pemohon">
+    <bpmn:startEvent id="A_Start" />
+    <bpmn:sendTask id="A_Send" name="Kirim Formulir" />
+    <bpmn:endEvent id="A_End" />
+    <bpmn:sequenceFlow id="AF1" sourceRef="A_Start" targetRef="A_Send" />
+    <bpmn:sequenceFlow id="AF2" sourceRef="A_Send" targetRef="A_End" />
+  </bpmn:process>
+
+</bpmn:definitions>

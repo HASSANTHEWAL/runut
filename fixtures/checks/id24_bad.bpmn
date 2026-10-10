@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <!-- T_Send: no message flow. T_Receive: only an outgoing one (wrong way).
+       End (message end event): none. Sub_Verify (collapsed): two flows out to the
+       same pool. Start is fine. -->
+  <bpmn:collaboration id="Collab_1">
+    <bpmn:participant id="Pool_Office" name="Kantor" processRef="Proc_Office" />
+    <bpmn:participant id="Pool_Bank" name="Bank" />
+    <bpmn:messageFlow id="M_Start" sourceRef="Pool_Bank" targetRef="Start" />
+    <bpmn:messageFlow id="M_Wrong" sourceRef="T_Receive" targetRef="Pool_Bank" />
+    <bpmn:messageFlow id="M_Sub1" sourceRef="Sub_Verify" targetRef="Pool_Bank" />
+    <bpmn:messageFlow id="M_Sub2" sourceRef="Sub_Verify" targetRef="Pool_Bank" />
+  </bpmn:collaboration>
+  <bpmn:process id="Proc_Office" name="Kantor">
+    <bpmn:startEvent id="Start" name="Permintaan diterima">
+      <bpmn:messageEventDefinition id="MD_Start" />
+    </bpmn:startEvent>
+    <bpmn:sendTask id="T_Send" name="Kirim Permintaan" />
+    <bpmn:receiveTask id="T_Receive" name="Terima Konfirmasi" />
+    <bpmn:subProcess id="Sub_Verify" name="Verifikasi Bank">
+      <bpmn:startEvent id="S_Start" />
+      <bpmn:task id="S_T" name="Cek Rekening" />
+      <bpmn:endEvent id="S_End" />
+      <bpmn:sequenceFlow id="SF1" sourceRef="S_Start" targetRef="S_T" />
+      <bpmn:sequenceFlow id="SF2" sourceRef="S_T" targetRef="S_End" />
+    </bpmn:subProcess>
+    <bpmn:endEvent id="End" name="Hasil dikirim">
+      <bpmn:messageEventDefinition id="MD_End" />
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="T_Send" />
+    <bpmn:sequenceFlow id="F2" sourceRef="T_Send" targetRef="T_Receive" />
+    <bpmn:sequenceFlow id="F3" sourceRef="T_Receive" targetRef="Sub_Verify" />
+    <bpmn:sequenceFlow id="F4" sourceRef="Sub_Verify" targetRef="End" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="D1">
+    <bpmndi:BPMNPlane id="P1" bpmnElement="Collab_1">
+      <bpmndi:BPMNShape id="Sub_Verify_di" bpmnElement="Sub_Verify" isExpanded="false">
+        <dc:Bounds x="500" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+
+</bpmn:definitions>

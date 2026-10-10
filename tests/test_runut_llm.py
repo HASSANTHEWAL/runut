@@ -53,7 +53,7 @@ def test_time_limit_defaults_to_90_seconds(monkeypatch):
 
 def test_gemini_provider_defaults_to_a_free_tier_flash_model(monkeypatch):
     monkeypatch.setenv("RUNUT_PROVIDER", "gemini")
-    assert settings_from_env().model == "gemini-3.8-flash"
+    assert settings_from_env().model == "gemini-3.6-flash"
 
 
 def test_unknown_provider_or_mismatched_model_is_an_error(monkeypatch):

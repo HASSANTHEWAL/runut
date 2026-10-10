@@ -28,7 +28,7 @@ from runut.sop import Sentence
 
 __all__ = ["RunutError", "Settings", "settings_from_env", "cache_key", "generate_draft"]
 
-DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5", "gemini": "gemini-3.8-flash"}
+DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5", "gemini": "gemini-3.6-flash"}
 MODEL_PREFIX = {"anthropic": "claude-", "gemini": "gemini-"}
 DEFAULT_PROVIDER = "anthropic"
 DEFAULT_EFFORT = "high"

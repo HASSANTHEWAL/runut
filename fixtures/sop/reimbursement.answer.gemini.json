@@ -1,0 +1,251 @@
+{
+  "actors": [
+    "Karyawan",
+    "Atasan Langsung",
+    "Bagian Keuangan"
+  ],
+  "tasks": [
+    {
+      "id": "T_IsiFormulir",
+      "name": "Mengisi Formulir Penggantian Biaya",
+      "actor": "Karyawan",
+      "source_sentences": [
+        "K2"
+      ]
+    },
+    {
+      "id": "T_LampirkanBukti",
+      "name": "Melampirkan Bukti Pembayaran",
+      "actor": "Karyawan",
+      "source_sentences": [
+        "K2"
+      ]
+    },
+    {
+      "id": "T_KirimFormulir",
+      "name": "Mengirim Formulir ke Atasan",
+      "actor": "Karyawan",
+      "source_sentences": [
+        "K3"
+      ]
+    },
+    {
+      "id": "T_PeriksaKelengkapan",
+      "name": "Memeriksa Kelengkapan Dokumen",
+      "actor": "Atasan Langsung",
+      "source_sentences": [
+        "K4"
+      ]
+    },
+    {
+      "id": "T_KembalikanFormulir",
+      "name": "Mengembalikan Formulir ke Karyawan",
+      "actor": "Atasan Langsung",
+      "source_sentences": [
+        "K5"
+      ]
+    },
+    {
+      "id": "T_MenilaiKlaim",
+      "name": "Menilai Persetujuan Klaim",
+      "actor": "Atasan Langsung",
+      "source_sentences": [
+        "K6"
+      ]
+    },
+    {
+      "id": "T_TeruskanKlaim",
+      "name": "Meneruskan Klaim ke Keuangan",
+      "actor": "Atasan Langsung",
+      "source_sentences": [
+        "K7"
+      ]
+    },
+    {
+      "id": "T_VerifikasiBukti",
+      "name": "Memverifikasi Bukti Pembayaran",
+      "actor": "Bagian Keuangan",
+      "source_sentences": [
+        "K8"
+      ]
+    },
+    {
+      "id": "T_TransferDana",
+      "name": "Mentransfer Dana ke Rekening",
+      "actor": "Bagian Keuangan",
+      "source_sentences": [
+        "K9"
+      ]
+    },
+    {
+      "id": "T_KirimBuktiTransfer",
+      "name": "Mengirim Bukti Transfer",
+      "actor": "Bagian Keuangan",
+      "source_sentences": [
+        "K10"
+      ]
+    }
+  ],
+  "gateways": [
+    {
+      "id": "G_Join_Input",
+      "kind": "exclusive",
+      "question": "",
+      "source_sentences": [
+        "K2",
+        "K5"
+      ]
+    },
+    {
+      "id": "G_DokumenLengkap",
+      "kind": "exclusive",
+      "question": "Apakah dokumen sudah lengkap?",
+      "source_sentences": [
+        "K5",
+        "K6"
+      ]
+    },
+    {
+      "id": "G_KlaimDisetujui",
+      "kind": "exclusive",
+      "question": "Apakah klaim disetujui?",
+      "source_sentences": [
+        "K6",
+        "K7"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "E_Start",
+      "kind": "start",
+      "name": "Prosedur penggantian biaya dimulai",
+      "source_sentences": [
+        "K1",
+        "K2"
+      ]
+    },
+    {
+      "id": "E_Selesai",
+      "kind": "end",
+      "name": "Klaim selesai dibayar",
+      "source_sentences": [
+        "K10"
+      ]
+    },
+    {
+      "id": "E_Ditolak",
+      "kind": "end",
+      "name": "Klaim tidak disetujui",
+      "source_sentences": [
+        "K6"
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "source": "E_Start",
+      "target": "G_Join_Input",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "G_Join_Input",
+      "target": "T_IsiFormulir",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_IsiFormulir",
+      "target": "T_LampirkanBukti",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_LampirkanBukti",
+      "target": "T_KirimFormulir",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_KirimFormulir",
+      "target": "T_PeriksaKelengkapan",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_PeriksaKelengkapan",
+      "target": "G_DokumenLengkap",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "G_DokumenLengkap",
+      "target": "T_MenilaiKlaim",
+      "label": "Ya",
+      "is_default": true
+    },
+    {
+      "source": "G_DokumenLengkap",
+      "target": "T_KembalikanFormulir",
+      "label": "Belum",
+      "is_default": false
+    },
+    {
+      "source": "T_KembalikanFormulir",
+      "target": "G_Join_Input",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_MenilaiKlaim",
+      "target": "G_KlaimDisetujui",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "G_KlaimDisetujui",
+      "target": "T_TeruskanKlaim",
+      "label": "Ya",
+      "is_default": true
+    },
+    {
+      "source": "G_KlaimDisetujui",
+      "target": "E_Ditolak",
+      "label": "Tidak",
+      "is_default": false
+    },
+    {
+      "source": "T_TeruskanKlaim",
+      "target": "T_VerifikasiBukti",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_VerifikasiBukti",
+      "target": "T_TransferDana",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_TransferDana",
+      "target": "T_KirimBuktiTransfer",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_KirimBuktiTransfer",
+      "target": "E_Selesai",
+      "label": "",
+      "is_default": false
+    }
+  ],
+  "gaps": [
+    {
+      "description": "SOP tidak menjelaskan tindak lanjut atau prosedur yang harus dilakukan apabila klaim tidak disetujui oleh atasan langsung.",
+      "source_sentences": [
+        "K6"
+      ]
+    }
+  ]
+}

@@ -36,7 +36,7 @@ Set these in `.env`:
 | Variable | Values | Default |
 |---|---|---|
 | `RUNUT_PROVIDER` | `anthropic` or `gemini` | `anthropic` |
-| `RUNUT_MODEL` | a model of that provider | `claude-sonnet-5-5` / `gemini-3.8-flash` |
+| `RUNUT_MODEL` | a model of that provider | `claude-sonnet-5-5` / `gemini-3.6-flash` |
 | `ANTHROPIC_API_KEY` | your Claude API key | needed for `anthropic` |
 | `GEMINI_API_KEY` | your Google AI Studio key | needed for `gemini` |
 

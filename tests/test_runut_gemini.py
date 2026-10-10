@@ -11,7 +11,7 @@ from runut.sop import load_sop, split_sentences
 SOP_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "sop"
 ANSWER_JSON = (SOP_DIR / "reimbursement.answer.json").read_text()
 ANSWER = RunutDraft.model_validate_json(ANSWER_JSON)
-GEMINI = Settings(provider="gemini", model="gemini-3.8-flash", effort="high")
+GEMINI = Settings(provider="gemini", model="gemini-3.6-flash", effort="high")
 
 
 class TooManyRequests(Exception):
@@ -40,7 +40,7 @@ class FakeGemini:
 
 
 def done(text=ANSWER_JSON, status="completed"):
-    return SimpleNamespace(status=status, output_text=text, model="gemini-3.8-flash", id="int_test",
+    return SimpleNamespace(status=status, output_text=text, model="gemini-3.6-flash", id="int_test",
                            errors=None, usage=SimpleNamespace(total_input_tokens=1500, total_output_tokens=800))
 
 
@@ -54,7 +54,7 @@ def test_calls_the_interactions_api_with_our_schema(sentences, tmp_path):
     draft, cached = generate_draft(sentences, settings=GEMINI, cache_dir=tmp_path, client=client)
     assert draft == ANSWER and not cached
     (call,) = client.calls
-    assert call["model"] == "gemini-3.8-flash"
+    assert call["model"] == "gemini-3.6-flash"
     assert call["response_format"] == {"type": "text", "mime_type": "application/json",
                                        "schema": RunutDraft.model_json_schema()}
     assert call["store"] is False  # do not keep the conversation on Google's side

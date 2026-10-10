@@ -197,9 +197,21 @@ def to_bpmn(draft: RunutDraft, sentences: list[Sentence], *, process_name: str =
     layer, back = _layers(nodes, succ)
     slot: dict[str, int] = {}
     per_cell: dict[tuple, int] = {}
-    # The happy path takes the top row; a default ("otherwise") branch goes below.
-    default_targets = {f.target for f in draft.flows if f.is_default}
-    for n in sorted(nodes, key=lambda n: n.id in default_targets):
+    # The main path takes the top row: the branch with more steps after it.
+    # (Not the default flag: some answers mark the happy path as default,
+    # others the exception.) A loop-back or early end has few steps after it.
+    def steps_after(start: str) -> int:
+        seen, queue = set(), deque([start])
+        while queue:
+            node = queue.popleft()
+            for t in succ.get(node, []):
+                if (node, t) not in back and t not in seen:
+                    seen.add(t)
+                    queue.append(t)
+        return len(seen)
+
+    reach = {n.id: steps_after(n.id) for n in nodes}
+    for n in sorted(nodes, key=lambda n: -reach[n.id]):
         cell = (lane_of[n.id], layer[n.id])
         slot[n.id] = per_cell.get(cell, 0)
         per_cell[cell] = slot[n.id] + 1
@@ -237,10 +249,14 @@ def to_bpmn(draft: RunutDraft, sentences: list[Sentence], *, process_name: str =
         sx, sy, sw, sh = box[f.source]
         tx, ty, tw, th = box[f.target]
         if (f.source, f.target) in back:
-            # A loop runs back along the bottom of its lane and enters from below.
+            # A loop leaves from the side, drops down in the gap between columns
+            # (so it never cuts through a box stacked below), runs back along the
+            # bottom of its lane, and enters the target from below.
             lane_bottom = lane_top[lane_of[f.source]] + 40 + rows[lane_of[f.source]] * ROW
             low = max(lane_bottom - 12, ty + th + 25)
-            points = [(sx + sw / 2, sy + sh), (sx + sw / 2, low), (tx + tw / 2, low), (tx + tw / 2, ty + th)]
+            gap_x = CONTENT_X + layer[f.source] * COLUMN + 50 + COLUMN / 2
+            points = [(sx + sw, sy + sh / 2), (gap_x, sy + sh / 2), (gap_x, low),
+                      (tx + tw / 2, low), (tx + tw / 2, ty + th)]
         else:
             start, end = (sx + sw, sy + sh / 2), (tx, ty + th / 2)
             if start[1] == end[1]:

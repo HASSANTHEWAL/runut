@@ -1,10 +1,10 @@
-"""Labelling guidelines (PRD table 6): ID 27 and 30 (code part only), ID 34."""
+"""Labelling guidelines (PRD table 6): ID 26, 27 and 30 (code part only), ID 32, 34."""
 
 from __future__ import annotations
 
 import re
 
-from clarity.framework import Config, Guideline, Outcome, Violation
+from clarity.framework import Config, Guideline, Outcome, Status, Violation
 from clarity.model import Element, Model
 
 CATEGORY = "Labelling"
@@ -12,6 +12,37 @@ CATEGORY = "Labelling"
 
 def _norm(label: str) -> str:
     return re.sub(r"\s+", " ", label).strip().casefold()
+
+
+# ---- ID 26: Document minor details (code part) ---------------------------
+
+def _id26_applies(model: Model) -> bool:
+    return bool(model.activities)
+
+
+def _id26_check(model: Model, config: Config) -> Outcome:
+    max_words = config["max_label_words"]
+    max_ratio = config["max_annotation_ratio"]
+    candidates = []
+    for a in model.activities:
+        words = len(a.name.split()) if a.name else 0
+        if words > max_words:
+            candidates.append(Violation(
+                element_id=a.id,
+                message=f"Label '{a.name}' has {words} words; it may carry details that belong in documentation.",
+                measured=words, threshold=max_words,
+                suggestion="Keep a short verb + object label (e.g. 'Discuss Amendment') and move the details into the activity's documentation.",
+            ))
+    ratio = len(model.text_annotations) / len(model.activities)
+    if ratio > max_ratio:
+        candidates.append(Violation(
+            element_id=model.processes[0].id,
+            message=f"{len(model.text_annotations)} text annotations for {len(model.activities)} activities: details may belong in documentation.",
+            measured=f"{ratio:.0%}", threshold=f"{max_ratio:.0%}",
+            suggestion="Move notes that describe one activity into that activity's documentation.",
+        ))
+    # Code finds candidates only; whether a detail is "minor" needs a person (or AI, Phase 5).
+    return Outcome.from_violations(candidates, status_if_any=Status.NEEDS_REVIEW)
 
 
 # ---- ID 27: Use a labeling convention (code part) ------------------------
@@ -106,6 +137,50 @@ def _id30_check(model: Model, config: Config) -> Outcome:
     return Outcome.from_violations(violations)
 
 
+# ---- ID 32: Labelling start and end events -------------------------------
+
+def _events_per_scope(model: Model) -> list[list[Element]]:
+    """Groups of 2+ start events, or 2+ end events, in the same process or sub-process."""
+    groups = []
+    for scope in model.scopes():
+        children = model.children_of(scope)
+        for kind in ("startEvent", "endEvent"):
+            same_kind = [e for e in children if e.type == kind]
+            if len(same_kind) > 1:
+                groups.append(same_kind)
+    return groups
+
+
+def _id32_applies(model: Model) -> bool:
+    return bool(_events_per_scope(model))
+
+
+def _id32_check(model: Model, config: Config) -> Outcome:
+    violations = []
+    for events in _events_per_scope(model):
+        word = "start" if events[0].type == "startEvent" else "end"
+        counts: dict[str, int] = {}
+        for e in events:
+            if e.name:
+                counts[_norm(e.name)] = counts.get(_norm(e.name), 0) + 1
+        for e in events:
+            if not e.name:
+                violations.append(Violation(
+                    element_id=e.id,
+                    message=f"One of {len(events)} {word} events has no label.",
+                    measured="no label", threshold=f"a label on each of the {len(events)} {word} events",
+                    suggestion=f"Name the state this {word} event stands for, e.g. 'Klaim ditolak'.",
+                ))
+            elif counts[_norm(e.name)] > 1:
+                violations.append(Violation(
+                    element_id=e.id,
+                    message=f"{counts[_norm(e.name)]} {word} events share the label '{e.name}'.",
+                    measured=e.name, threshold="a different label for each",
+                    suggestion=f"Give each {word} event a label that tells the states apart, or merge them if they are the same.",
+                ))
+    return Outcome.from_violations(violations)
+
+
 # ---- ID 34: Labelling XOR gateways ---------------------------------------
 
 def _id34_applies(model: Model) -> bool:
@@ -147,7 +222,9 @@ def _id34_check(model: Model, config: Config) -> Outcome:
 
 
 GUIDELINES = [
+    Guideline(26, "Document minor details", CATEGORY, _id26_applies, _id26_check, partial=True),
     Guideline(27, "Use a labeling convention", CATEGORY, _id27_applies, _id27_check, partial=True),
     Guideline(30, "Labelling activities", CATEGORY, _id30_applies, _id30_check, partial=True),
+    Guideline(32, "Labelling start and end events", CATEGORY, _id32_applies, _id32_check),
     Guideline(34, "Labelling XOR gateways", CATEGORY, _id34_applies, _id34_check),
 ]

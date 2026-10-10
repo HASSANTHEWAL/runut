@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <!-- T_Big-style case from the paper (6.1.3): T3 is 28% taller than the median activity. And 4 fill colours (limit 3), first used by T1, T2, T4 and End. -->
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start" name="Permohonan diterima" />
+    <bpmn:task id="T1" name="Periksa Dokumen" />
+    <bpmn:task id="T2" name="Isi Formulir" />
+    <bpmn:task id="T3" name="Tanda Tangani Formulir" />
+    <bpmn:task id="T4" name="Kirim Formulir" />
+    <bpmn:endEvent id="End" name="Permohonan selesai" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="T1" />
+    <bpmn:sequenceFlow id="F2" sourceRef="T1" targetRef="T2" />
+    <bpmn:sequenceFlow id="F3" sourceRef="T2" targetRef="T3" />
+    <bpmn:sequenceFlow id="F4" sourceRef="T3" targetRef="T4" />
+    <bpmn:sequenceFlow id="F5" sourceRef="T4" targetRef="End" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="D1">
+    <bpmndi:BPMNPlane id="P1" bpmnElement="Proc_1">
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
+        <dc:Bounds x="100" y="100" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_di" bpmnElement="T1" bioc:fill="#bbdefb">
+        <dc:Bounds x="186" y="100" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_di" bpmnElement="T2" bioc:fill="#c8e6c9">
+        <dc:Bounds x="336" y="100" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T3_di" bpmnElement="T3">
+        <dc:Bounds x="486" y="100" width="100" height="102" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T4_di" bpmnElement="T4" bioc:fill="#ffe0b2">
+        <dc:Bounds x="636" y="100" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_di" bpmnElement="End" bioc:fill="#ffcdd2">
+        <dc:Bounds x="786" y="100" width="36" height="36" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+
+</bpmn:definitions>

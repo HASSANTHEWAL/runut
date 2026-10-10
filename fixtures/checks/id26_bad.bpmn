@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <!-- T_Long has 9 words: a candidate for moving details to documentation (paper 6.1.3). -->
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start" name="Permohonan diterima" />
+    <bpmn:task id="T_Long" name="Discuss with all the Involved Organizations about the Amendment" />
+    <bpmn:task id="T2" name="Verifikasi Dokumen" />
+    <bpmn:task id="T3" name="Sign Request" />
+    <bpmn:task id="T4" name="Kirim Surat" />
+    <bpmn:endEvent id="End" name="Permohonan selesai" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="T_Long" />
+    <bpmn:sequenceFlow id="F2" sourceRef="T_Long" targetRef="T2" />
+    <bpmn:sequenceFlow id="F3" sourceRef="T2" targetRef="T3" />
+    <bpmn:sequenceFlow id="F4" sourceRef="T3" targetRef="T4" />
+    <bpmn:sequenceFlow id="F5" sourceRef="T4" targetRef="End" />
+  </bpmn:process>
+
+</bpmn:definitions>

@@ -62,3 +62,35 @@ def test_id27_final_full_stop_is_punctuation():
         ("T_Mid", "Req."),
         ("T_CapsEnd", "HRD"),
     }
+
+
+def test_id26_short_labels_and_few_annotations_respected():
+    r = run(26, "id26_good")
+    assert r.status is Status.RESPECTED
+    assert r.partial  # only the code part; AI judges the rest (Phase 5)
+
+
+def test_id26_long_label_is_a_candidate():
+    r = run(26, "id26_bad")
+    assert r.status is Status.NEEDS_REVIEW
+    assert {(v.element_id, v.measured) for v in r.violations} == {("T_Long", 9)}
+
+
+def test_id26_many_annotations_is_a_candidate():
+    r = run(26, "id26_notes")
+    assert r.status is Status.NEEDS_REVIEW
+    assert ids(r) == {"Proc_1"}
+
+
+def test_id32_distinct_labels_when_several_end_events_respected():
+    assert run(32, "id32_good").status is Status.RESPECTED
+
+
+def test_id32_unlabelled_and_same_labelled_events_violated():
+    r = run(32, "id32_bad")
+    assert r.status is Status.VIOLATED
+    assert ids(r) == {"Start_A", "End_1", "End_2"}  # Start_B has its own label
+
+
+def test_id32_one_start_and_one_end_is_not_applicable():
+    assert run(32, "id27_good").status is Status.NOT_APPLICABLE

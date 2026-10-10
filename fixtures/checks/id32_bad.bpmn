@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <!-- Two starts: Start_A has no label. Two ends with the same label. -->
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start_A" />
+    <bpmn:startEvent id="Start_B" name="Klaim dikirim lewat pos" />
+    <bpmn:exclusiveGateway id="Gw_In" />
+    <bpmn:exclusiveGateway id="Gw" name="Klaim sah?" default="F_No" />
+    <bpmn:endEvent id="End_1" name="Selesai" />
+    <bpmn:endEvent id="End_2" name="Selesai" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start_A" targetRef="Gw_In" />
+    <bpmn:sequenceFlow id="F2" sourceRef="Start_B" targetRef="Gw_In" />
+    <bpmn:sequenceFlow id="F3" sourceRef="Gw_In" targetRef="Gw" />
+    <bpmn:sequenceFlow id="F_Yes" name="Ya" sourceRef="Gw" targetRef="End_1" />
+    <bpmn:sequenceFlow id="F_No" name="Tidak" sourceRef="Gw" targetRef="End_2" />
+  </bpmn:process>
+
+</bpmn:definitions>

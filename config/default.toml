@@ -7,6 +7,12 @@
 # (activities + gateways) are much more likely to contain errors.
 max_size = 31
 
+[id26]
+# Code-only part of "Document minor details": these make an activity a
+# candidate (needs_review). Whether the detail is minor needs a person or AI.
+max_label_words = 6
+max_annotation_ratio = 0.30  # text annotations per activity
+
 [id27]
 # Code-only part of "Use a labeling convention". A label is flagged if it
 # contains any of these whole words (case-insensitive).
@@ -23,3 +29,9 @@ known_abbreviations = ["dll.", "dsb.", "dst.", "req."]
 # Gateway labels are checked here too: ID 34 only checks that an XOR split is
 # a question, not the words in it (paper 6.1.4: "Req. accepted?" breaks ID 27).
 apply_to = ["activity", "event", "gateway"]
+
+[id50]
+# "Keep a standard format". The paper's example (6.1.3): one activity box
+# drawn bigger than the others. Compared with the median activity size.
+max_size_deviation = 0.20
+max_fill_colors = 3

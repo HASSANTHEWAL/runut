@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0"
+                  id="Defs_1" targetNamespace="http://example.com/clarity">
+  <!-- One start (a label is not required) and two end events with distinct labels. -->
+  <bpmn:process id="Proc_1" name="Fixture">
+    <bpmn:startEvent id="Start" />
+    <bpmn:exclusiveGateway id="Gw" name="Klaim sah?" default="F_No" />
+    <bpmn:endEvent id="End_Yes" name="Klaim dibayar" />
+    <bpmn:endEvent id="End_No" name="Klaim ditolak" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="Gw" />
+    <bpmn:sequenceFlow id="F_Yes" name="Ya" sourceRef="Gw" targetRef="End_Yes" />
+    <bpmn:sequenceFlow id="F_No" name="Tidak" sourceRef="Gw" targetRef="End_No" />
+  </bpmn:process>
+
+</bpmn:definitions>

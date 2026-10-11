@@ -9,15 +9,16 @@ interface Props {
   selected: string | null;
   highlight: { ids: string[]; cls: string };
   gapIds: Set<string>;
+  addedIds: string[];
   reviews: Record<string, Review>;
   onSelect: (id: string | null) => void;
 }
 
 // Elements a consultant can click: flow nodes, not pools, lanes or arrows.
 const CLICKABLE = /Task$|task$|Gateway$|Event$|SubProcess$|CallActivity$/;
-const MARKERS = ["m-selected", "m-accepted", "m-rejected", "m-violated", "m-needs_review", "m-respected", "m-gap-hit"];
+const MARKERS = ["m-selected", "m-accepted", "m-rejected", "m-violated", "m-needs_review", "m-respected", "m-gap-hit", "m-added"];
 
-export function Diagram({ xml, selected, highlight, gapIds, reviews, onSelect }: Props) {
+export function Diagram({ xml, selected, highlight, gapIds, addedIds, reviews, onSelect }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<NavigatedViewer | null>(null);
   const onSelectRef = useRef(onSelect);
@@ -56,6 +57,7 @@ export function Diagram({ xml, selected, highlight, gapIds, reviews, onSelect }:
     for (const el of registry.getAll()) for (const m of MARKERS) canvas.removeMarker(el, m);
     overlays.remove({ type: "gap" });
 
+    for (const id of addedIds) if (registry.get(id)) canvas.addMarker(id, "m-added");
     for (const [id, r] of Object.entries(reviews)) {
       if (registry.get(id)) canvas.addMarker(id, r.decision === "rejected" ? "m-rejected" : "m-accepted");
     }
@@ -70,7 +72,7 @@ export function Diagram({ xml, selected, highlight, gapIds, reviews, onSelect }:
     }
   }
 
-  useEffect(paint, [selected, highlight, gapIds, reviews]);
+  useEffect(paint, [selected, highlight, gapIds, addedIds, reviews]);
 
   return <div className="canvas" ref={host} />;
 }

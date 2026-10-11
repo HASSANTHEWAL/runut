@@ -13,13 +13,15 @@ function result(partial: Partial<Result> = {}): Result {
     kind: "sop", filename: "sop.txt", process_name: "Proses", used: "example", provider: "gemini",
     model: "gemini-3.6-flash", sentences: [{ id: "K1", text: "a" }, { id: "K2", text: "b" }],
     elements: {
-      T1: { kind: "task", name: "Isi Formulir", actor: "Karyawan", actor_inferred: false, sources: ["K1"] },
-      T2: { kind: "task", name: "Kirim", actor: "Karyawan", actor_inferred: false, sources: ["K2"] },
-      G1: { kind: "gateway", name: "Lengkap?", actor: null, actor_inferred: false, sources: ["K2"] },
+      T1: { kind: "task", name: "Isi Formulir", actor: "Karyawan", actor_inferred: false, added: false, sources: ["K1"] },
+      T2: { kind: "task", name: "Kirim", actor: "Karyawan", actor_inferred: false, added: false, sources: ["K2"] },
+      G1: { kind: "gateway", name: "Lengkap?", actor: null, actor_inferred: false, added: false, sources: ["K2"] },
     },
     gaps: [{ description: "Tidak jelas", sources: ["K2"], origin: "ai", rule: null }],
     dropped: [], bpmn_xml: XML,
     clarity: { score: { value: 50, rounded: 50, checked: 22, applicable: 2, total: 50, summary: "" }, results: [] },
+    clarity_before: { score: { value: 40, rounded: 40, checked: 22, applicable: 2, total: 50, summary: "" }, results: [] },
+    changes: [{ fix: "question_mark", element_id: "G1", pesan: "Tanda tanya ditambahkan", message: "Added" }],
     ...partial,
   };
 }
@@ -78,6 +80,8 @@ describe("review", () => {
     expect(report.elements.T1.decision).toBe("pending");
     expect(report.gaps[0]).toMatchObject({ description: "Tidak jelas", confirmed: true });
     expect(report.status).toBe("draft");
+    expect(report.repairs.changes[0].fix).toBe("question_mark");
+    expect(report.repairs.score_before.rounded).toBe(40);
   });
 });
 

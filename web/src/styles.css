@@ -107,6 +107,7 @@ h1 { font-size: 46px; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 18
 .legend i.ok { border-color: var(--green); background: var(--green-soft); }
 .legend i.no { border-color: var(--red); border-style: dashed; background: var(--red-soft); }
 .legend i.cl { border-color: var(--red); border-width: 3px; }
+.legend i.add { border-color: var(--teal); border-style: dashed; }
 .badge { border-radius: 999px; padding: 8px 16px; font-weight: 600; font-size: 15px; }
 .badge.green { background: var(--green-soft); color: var(--green); }
 .badge.amber { background: var(--amber-soft); color: var(--amber); }
@@ -144,6 +145,9 @@ h1 { font-size: 46px; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 18
 .gapcard .rel { font-family: var(--mono); font-size: 13px; color: var(--muted); }
 .score { display: flex; align-items: baseline; gap: 14px; }
 .score .big { font-size: 56px; font-weight: 700; letter-spacing: -0.02em; }
+.repairs { background: var(--bg); border-radius: 12px; padding: 14px 18px; margin: 16px 0 4px; font-size: 15px; }
+.repairs ol { margin: 6px 0 0; padding-left: 20px; line-height: 1.5; }
+.repairs p { margin: 6px 0 0; }
 .cats { display: grid; gap: 8px; margin: 18px 0 24px; }
 .cat { display: grid; grid-template-columns: 110px 1fr 44px; align-items: center; gap: 12px; font-size: 14px; color: var(--muted); }
 .bar { height: 8px; background: var(--grey-soft); border-radius: 4px; overflow: hidden; }
@@ -169,6 +173,7 @@ h1 { font-size: 46px; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 18
 .m-violated .djs-visual > :first-child { stroke: var(--red) !important; stroke-width: 4px !important; }
 .m-needs_review .djs-visual > :first-child { stroke: #d99a1e !important; stroke-width: 4px !important; }
 .m-respected .djs-visual > :first-child { stroke: var(--green) !important; stroke-width: 4px !important; }
+.m-added .djs-visual > :first-child { stroke: var(--teal) !important; stroke-dasharray: 5 4; }
 .m-gap-hit .djs-visual > :first-child { stroke: var(--teal) !important; stroke-width: 4px !important; }
 .gap-mark { width: 22px; height: 22px; border-radius: 50%; background: var(--amber); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; pointer-events: none; }
 

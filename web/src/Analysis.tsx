@@ -10,7 +10,9 @@ interface Props {
   onRestart: () => void;
 }
 
-const TITLES: Record<JobStep["key"], Key> = { read: "stepRead", ai: "stepAi", check: "stepCheck", draw: "stepDraw" };
+const TITLES: Record<JobStep["key"], Key> = {
+  read: "stepRead", ai: "stepAi", check: "stepCheck", draw: "stepDraw", repair: "stepRepair",
+};
 
 function detail(lang: Lang, step: JobStep, job: Job): string {
   const d = step.detail as Record<string, any>;
@@ -22,6 +24,9 @@ function detail(lang: Lang, step: JobStep, job: Job): string {
     case "ai": return t(lang, d.used === "example" ? "aiExample" : d.used === "cache" ? "aiCache" : "aiNew", { model });
     case "check": return t(lang, "checkDone", { dropped: d.dropped, gaps: d.gaps, ai: d.gaps_ai ?? d.gaps, rule: d.gaps_rule ?? 0 });
     case "draw": return t(lang, "drawDone", { lanes: d.lanes, score: d.score ?? "–" });
+    case "repair": return d.changes
+      ? t(lang, "repairDone", { n: d.changes, before: d.before ?? "–", after: d.after ?? "–" })
+      : t(lang, "repairNone");
   }
 }
 

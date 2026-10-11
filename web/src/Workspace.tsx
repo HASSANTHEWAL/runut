@@ -22,6 +22,7 @@ export function Workspace({ lang, result, reviews, setReview }: Props) {
 
   const xml = useMemo(() => applyEdits(result.bpmn_xml, reviews), [result.bpmn_xml, reviews]);
   const gapIds = useMemo(() => gapElementIds(result), [result]);
+  const addedIds = useMemo(() => Object.keys(result.elements).filter((id) => result.elements[id].added), [result]);
   const guideline = result.clarity.results.find((g) => g.gid === gid) ?? null;
 
   const highlight = useMemo(() => {
@@ -53,9 +54,11 @@ export function Workspace({ lang, result, reviews, setReview }: Props) {
             <h2>{t(lang, "model", { name: result.process_name ?? result.filename })}</h2>
             <span className="hint">{t(lang, "clickHint")}</span>
           </div>
-          <Diagram xml={xml} selected={selected} highlight={highlight} gapIds={gapIds} reviews={reviews} onSelect={select} />
+          <Diagram xml={xml} selected={selected} highlight={highlight} gapIds={gapIds} addedIds={addedIds}
+            reviews={reviews} onSelect={select} />
           <div className="legend">
             <span><i />{t(lang, "legendSop")}</span>
+            {addedIds.length > 0 && <span><i className="add" />{t(lang, "legendAdded")}</span>}
             {gapIds.size > 0 && <span><i className="gap" />{t(lang, "legendGap")}</span>}
             <span><i className="ok" />{t(lang, "legendAccepted")}</span>
             <span><i className="no" />{t(lang, "legendRejected")}</span>
@@ -238,6 +241,20 @@ function Verify({ lang, result, active, onPick }: { lang: Lang; result: Result; 
       <div className="note">
         {score.value == null ? t(lang, "noScore") : t(lang, "checkedOf", { checked: score.checked, total: score.total, applicable: score.applicable })}
       </div>
+      {result.changes.length > 0 && (
+        <div className="note">{t(lang, "scoreBefore", { before: result.clarity_before.score.rounded ?? "–", after: score.rounded ?? "–" })}</div>
+      )}
+      {result.kind === "sop" && (
+        <div className="repairs">
+          <b>{t(lang, "repairTitle", { n: result.changes.length })}</b>
+          {result.changes.length === 0 ? <p className="note">{t(lang, "repairNone")}</p> : (
+            <>
+              <p className="note">{t(lang, "repairIntro")}</p>
+              <ol>{result.changes.map((c, i) => <li key={i}>{lang === "id" ? c.pesan : c.message}</li>)}</ol>
+            </>
+          )}
+        </div>
+      )}
       <div className="cats">
         {cats.map((c) => (
           <div className="cat" key={c.category}>

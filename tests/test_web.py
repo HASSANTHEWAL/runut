@@ -122,13 +122,13 @@ def test_files_over_5_mb_are_refused(env):
     assert r.status_code == 413
 
 
-def test_generate_runs_the_four_steps_and_returns_the_model(env):
+def test_generate_runs_the_five_steps_and_returns_the_model(env):
     c = make(env, client_factory=lambda settings: FakeGemini())
     r = c.post("/api/generate", headers=GUARD, files={"file": ("reimbursement.txt", SOP.read_bytes())})
     assert r.status_code == 202
     job = wait_for(c, r.json()["job_id"])
     assert job["state"] == "done", job
-    assert [s["key"] for s in job["steps"]] == ["read", "ai", "check", "draw"]
+    assert [s["key"] for s in job["steps"]] == ["read", "ai", "check", "draw", "repair"]
     assert all(s["state"] == "done" and s["seconds"] is not None for s in job["steps"])
     result = job["result"]
     assert result["kind"] == "sop" and result["used"] == "ai"
@@ -198,3 +198,33 @@ def test_a_running_step_already_shows_its_details():
     assert ai["state"] == "running" and ai["detail"]["model"] == "gemini-3.6-flash"
     job.on_step("ai", "done", {"used": "ai"})
     assert job.to_dict()["steps"][1]["detail"] == {"provider": "gemini", "model": "gemini-3.6-flash", "used": "ai"}
+
+
+def test_repairs_show_score_before_and_after_and_a_change_log(env):
+    import json as _json
+
+    broken = _json.loads(ANSWER_JSON)
+    for g in broken["gateways"]:
+        if g["id"] == "G_KlaimDisetujui":
+            g["question"] = "Apakah klaim disetujui"  # no "?"
+
+    class Broken(FakeGemini):
+        def _create(self, **kw):
+            reply = super()._create(**kw)
+            reply.output_text = _json.dumps(broken)
+            return reply
+
+    c = make(env, client_factory=lambda settings: Broken())
+    r = c.post("/api/generate", headers=GUARD, files={"file": ("reimbursement.txt", SOP.read_bytes())})
+    result = wait_for(c, r.json()["job_id"])["result"]
+    assert result["clarity_before"]["score"]["value"] < result["clarity"]["score"]["value"]
+    assert [ch["fix"] for ch in result["changes"]] == ["question_mark"]
+    assert result["changes"][0]["pesan"].startswith("Tanda tanya ditambahkan")
+    assert result["elements"]["G_KlaimDisetujui"]["name"] == "Apakah klaim disetujui?"
+
+
+def test_example_needs_no_repair(env):
+    result = make(env).post("/api/example", headers=GUARD).json()["result"]
+    assert result["changes"] == []
+    assert result["clarity_before"]["score"] == result["clarity"]["score"]
+    assert not any(e["added"] for e in result["elements"].values())

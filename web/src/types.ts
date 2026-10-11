@@ -36,6 +36,7 @@ export interface ElementInfo {
   name: string | null;
   actor: string | null;
   actor_inferred: boolean; // the SOP does not name who does it: "disimpulkan, perlu konfirmasi"
+  added: boolean; // drawn by the repair loop, not by the AI
   sources: string[];
 }
 
@@ -59,9 +60,18 @@ export interface Result {
   dropped: string[];
   bpmn_xml: string;
   clarity: { score: Score; results: GuidelineResult[] };
+  clarity_before: { score: Score; results: GuidelineResult[] }; // before the repair loop
+  changes: Change[]; // the repair loop's change log
 }
 
-export type StepKey = "read" | "ai" | "check" | "draw";
+export interface Change {
+  fix: string;
+  element_id: string;
+  pesan: string; // Bahasa Indonesia
+  message: string; // English
+}
+
+export type StepKey = "read" | "ai" | "check" | "draw" | "repair";
 
 export interface JobStep {
   key: StepKey;

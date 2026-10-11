@@ -65,7 +65,7 @@ export function App() {
       } else {
         const { job_id } = await api.generate(file, fresh);
         setJob({ id: job_id, state: "running", error: null, result: null,
-          steps: (["read", "ai", "check", "draw"] as const).map((key) => ({ key, state: "waiting", seconds: null, detail: {} })) });
+          steps: (["read", "ai", "check", "draw", "repair"] as const).map((key) => ({ key, state: "waiting", seconds: null, detail: {} })) });
         setScreen("analysis");
         follow(job_id);
       }
@@ -111,9 +111,11 @@ export function App() {
             <span className="file">{result.filename}</span>
             {score != null && (
               <span className={`badge ${score >= 85 ? "green" : score >= 60 ? "amber" : "red"}`}>
-                {t(lang, "badgeScore", { score })}
+                {t(lang, "badgeScore", { score: result.changes.length
+                  ? `${result.clarity_before.score.rounded} → ${score}` : score })}
               </span>
             )}
+            {result.changes.length > 0 && <span className="badge green">{t(lang, "badgeFixes", { n: result.changes.length })}</span>}
             {result.kind === "sop" && <span className="badge amber">{t(lang, "badgeGaps", { n: openGaps })}</span>}
             <button className="btn btn-primary btn-small" onClick={() => setScreen("export")}>{t(lang, "export")} ↓</button>
           </>

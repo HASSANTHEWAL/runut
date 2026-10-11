@@ -2,8 +2,9 @@
 
     read   membaca kalimat   SOP bytes -> numbered sentences K1, K2, ...
     ai     menunggu AI       the AI's answer (saved example, cache, or a new call)
-    check  memeriksa         our checks: real sources, real flows, gaps
+    check  memeriksa         our checks: real sources, real flows, gap rules
     draw   menggambar        BPMN XML with layout, then Clarity on it
+    repair memperbaiki       safe structural fixes, redraw, Clarity again
 
 on_step(step, "start" | "done", detail) reports progress, so a 1-2 minute
 AI call is never a silent wait.
@@ -22,11 +23,12 @@ from clarity.parser import parse_bpmn
 from runut.bpmn import to_bpmn
 from runut.checks import clean
 from runut.gaprules import apply_gap_rules
+from runut.repair import Change, repair
 from runut.llm import RunutError, Settings, generate_draft
 from runut.schema import RunutDraft
 from runut.sop import Sentence, load_sop, split_sentences
 
-STEPS = ("read", "ai", "check", "draw")
+STEPS = ("read", "ai", "check", "draw", "repair")
 StepCallback = Callable[[str, str, dict], None]
 
 
@@ -36,9 +38,12 @@ class PipelineResult:
     draft: RunutDraft        # after our checks
     dropped: list[str]       # what our checks removed
     bpmn_xml: str
-    report: Report           # Clarity on the generated BPMN
+    report: Report           # Clarity on the final BPMN (after repair)
     process_name: str
     used: str                # "example" | "cache" | "ai"
+    report_before: Report | None = None  # Clarity before the repair loop
+    changes: tuple[Change, ...] = ()     # the repair loop's change log
+    added: frozenset[str] = frozenset()  # element ids the repair added
 
 
 def process_name(sentences: list[Sentence], filename: str) -> str:
@@ -96,10 +101,23 @@ def run_sop(
 
     report("draw", "start", {})
     title = name or process_name(sentences, filename)
+    config = load_config()
     xml = to_bpmn(checked, sentences, process_name=title)
-    clarity = run_checks(parse_bpmn(xml.encode()), load_config())
-    d = checked
-    report("draw", "done", {"lanes": len(d.actors), "tasks": len(d.tasks), "score": clarity.score.rounded})
+    before = run_checks(parse_bpmn(xml.encode()), config)
+    report("draw", "done", {"lanes": len(checked.actors), "tasks": len(checked.tasks), "score": before.score.rounded})
 
-    return PipelineResult(sentences=sentences, draft=d, dropped=cleaned.dropped, bpmn_xml=xml,
-                          report=clarity, process_name=title, used=used)
+    report("repair", "start", {})
+    fixed = repair(checked)
+    final, after, changes, added = checked, before, (), frozenset()
+    if fixed.draft is not checked:
+        fixed_xml = to_bpmn(fixed.draft, sentences, process_name=title)
+        fixed_report = run_checks(parse_bpmn(fixed_xml.encode()), config)
+        # Safety net: a repair must never make the model score worse.
+        if (fixed_report.score.value or 0) >= (before.score.value or 0):
+            final, xml, after = fixed.draft, fixed_xml, fixed_report
+            changes, added = tuple(fixed.changes), frozenset(fixed.added)
+    report("repair", "done", {"changes": len(changes), "before": before.score.rounded, "after": after.score.rounded})
+
+    return PipelineResult(sentences=sentences, draft=final, dropped=cleaned.dropped, bpmn_xml=xml,
+                          report=after, process_name=title, used=used,
+                          report_before=before, changes=changes, added=added)

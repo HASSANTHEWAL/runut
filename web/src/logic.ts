@@ -78,6 +78,7 @@ export function buildReport(result: Result, reviews: Record<string, Review>, gap
       }]),
     ),
     gaps: result.gaps.map((g, i) => ({ ...g, confirmed: Boolean(gapChecks[i]) })),
+    repairs: { score_before: result.clarity_before.score, score_after: result.clarity.score, changes: result.changes },
     sentences: result.sentences,
     clarity: result.clarity,
   };

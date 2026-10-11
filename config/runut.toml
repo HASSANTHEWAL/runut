@@ -23,3 +23,10 @@ deadline_patterns = [
 ]
 # A decision whose question has one of these words is a path for lateness.
 late_words = ["terlambat", "lambat", "lewat", "kedaluwarsa", "late", "overdue", "deadline", "expired"]
+
+[repair]
+# A branch label that means "otherwise". Only when exactly one branch of a
+# decision says this does the repair loop make it the default flow.
+# ("Ya" / "Tidak" are not here on purpose: which one is the default is the
+# consultant's call.)
+otherwise_labels = ["selain itu", "lainnya", "lain-lain", "jika tidak", "sebaliknya", "otherwise", "else", "other"]

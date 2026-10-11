@@ -19,7 +19,7 @@ def test_steps_are_reported_in_order_with_a_saved_answer(tmp_path):
     events = []
     result = run_sop(SOP.read_bytes(), filename="reimbursement.txt", settings=SETTINGS,
                      cache_dir=tmp_path, draft=ANSWER, on_step=lambda *e: events.append(e[:2]))
-    assert STEPS == ("read", "ai", "check", "draw")
+    assert STEPS == ("read", "ai", "check", "draw", "repair")
     assert events == [(s, phase) for s in STEPS for phase in ("start", "done")]
     assert result.used == "example"
     assert len(result.sentences) == 10

@@ -48,6 +48,15 @@ def _generate(args: argparse.Namespace) -> int:
         found_by = "AI" if g.origin == "ai" else "aturan"
         print(f"  - [{found_by}] {g.description}{where}")
 
+    if result.changes:
+        before, after = result.report_before.score.rounded, result.report.score.rounded
+        print(f"\n{len(result.changes)} safe repair{'s' if len(result.changes) != 1 else ''} "
+              f"(Clarity score {before} -> {after}):")
+        for c in result.changes:
+            print(f"  - {c.message}")
+    else:
+        print("\nNo safe repair needed: the remaining findings need a person's decision.")
+
     if args.check:
         from clarity.cli import format_report
 

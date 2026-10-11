@@ -74,16 +74,17 @@ Goal: AI checks for labels, and automatic fixes that raise the score.
 2. Repair loop for Runut output, only for safe fixes: add "?" to gateway questions, add a missing end event, remove a 1-in-1-out gateway, insert a gateway for an implicit split, choose a default flow when the SOP names the "otherwise" path. Re-generate, re-check, and show score before → after with a change log.
 3. Never invent business logic. If a fix needs information the SOP does not have, add it to gaps instead.
 4. Gap rules: deterministic checks that run after the AI and add gaps it missed. Test first: one fixture per rule that must fire, one that must not.
-   - **Check step without a decision.** A task whose source sentence has a check verb (memeriksa, memverifikasi, menilai, cek, validasi, verify, check) and that is not followed directly by a decision (exclusive gateway) → gap "Apa yang terjadi jika pemeriksaan gagal?". Example from the sample SOP: K8 (Bagian Keuangan memverifikasi bukti pembayaran).
-   - **Deadline without a late path.** A source sentence with a deadline phrase (paling lambat, maksimal … hari, within … days) and no path for being late (no timer event or decision about it) → gap "Apa yang terjadi jika terlambat?". Example: K2 (paling lambat 7 hari).
-   - **Actor not named in the source.** A task whose actor name does not appear in any of its source sentences → mark the actor "disimpulkan, perlu konfirmasi" (inferred, needs confirmation). Example: K7 (Klaim yang disetujui diteruskan kepada Bagian Keuangan: who forwards it is not said).
-   Word lists live in config, Indonesian and English. Measured on the sample SOP: Gemini found only the planted gap (K6) and missed the K8 and K2 gaps.
+   - **Check step without a decision.** A task whose verb (the first word of its name, e.g. "Memverifikasi", "Periksa") is a check verb (memeriksa, memverifikasi, menilai, cek, validasi, verify, check, and their base forms) and that is not followed directly by a decision (an exclusive split with a question) → gap "Apa yang terjadi jika pemeriksaan gagal?". The task's verb, not the whole sentence, because one sentence can hold two tasks ("… dan …") and "nilai" is also a noun. Example from the sample SOP: K8 (Bagian Keuangan memverifikasi bukti pembayaran).
+   - **Deadline without a late path.** A source sentence with a deadline phrase (paling lambat, maksimal … hari, within … days) and no path for being late (no decision that cites the sentence or asks about lateness) → gap "Apa yang terjadi jika terlambat?". Example: K2 (paling lambat 7 hari).
+   - **Actor not named in the source.** A task whose actor name does not appear in any of its source sentences → mark the actor "disimpulkan, perlu konfirmasi" (inferred, needs confirmation). Example: K7 (Klaim yang disetujui diteruskan kepada Bagian Keuangan: who forwards it is not said). Also listed in the gaps, so it is on the export checklist.
+   Every gap shows where it came from: "AI" or "aturan" (a rule). A rule does not add a gap the AI already reported for the same sentence. Word lists live in config, Indonesian and English. Measured on the sample SOP: Gemini found only the planted gap (K6) and missed the K8 and K2 gaps.
 
-Done when: the sample SOP shows a higher score after repair, with a change log, and the gap rules add the K8 and K2 gaps and flag the K7 actor.
+Done when: the repair loop raises the score on fixtures with planted problems, with a change log (on the sample SOP the AI's structure needed no safe fix: its remaining findings are ID 14 needs-review, the ID 19 trade-off and an ID 27 label, none safe to change automatically), and the gap rules add the K8 and K2 gaps and flag the K7 actor.
 
 ---
 
 ## Phase 6: Evidence and demo (15–16 Oct)
 1. Run on 3–5 SOPs (the sample plus real public Indonesian SOPs). Save a table to `docs/results.md`: elements found, violations before and after repair, score before and after, processing time.
+   - Run each SOP 3 times (`--fresh`) and report how often each gap appears (e.g. "K8: 1 of 3 runs by the AI, 3 of 3 with the rules"). The same SOP gave 1 gap on one run and 2 on another, so a single run is not evidence.
 2. Write a 2–3 minute demo script: problem, upload SOP, BPMN with sources, Clarity violations, repair, score up, export.
 3. Fix anything that breaks during a full run-through.

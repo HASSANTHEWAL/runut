@@ -87,3 +87,10 @@ def test_live_generation_on_the_sample_sop(tmp_path, monkeypatch, capsys):
     printed = capsys.readouterr().out
     assert "gap" in printed  # the SOP never says what happens to a rejected claim
     # Uses whichever RUNUT_PROVIDER is set (anthropic by default, or gemini).
+
+
+def test_serve_binds_to_localhost_only(monkeypatch):
+    calls = {}
+    monkeypatch.setattr("uvicorn.run", lambda app, **kw: calls.update(kw))
+    assert main(["serve", "--port", "8123"]) == 0
+    assert calls["host"] == "127.0.0.1" and calls["port"] == 8123

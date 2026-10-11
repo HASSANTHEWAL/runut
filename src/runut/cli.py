@@ -1,4 +1,6 @@
-"""Command line: python -m runut generate sop.pdf -o out.bpmn [--check] [--fresh]"""
+"""Command line: python -m runut generate sop.pdf -o out.bpmn [--check] [--fresh]
+                 python -m runut serve [--port 8000]
+"""
 
 from __future__ import annotations
 
@@ -53,6 +55,17 @@ def _generate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _serve(port: int) -> int:
+    import uvicorn
+
+    from runut.web import create_app
+
+    print(f"Runut: http://127.0.0.1:{port}  (this computer only; Ctrl+C to stop)")
+    # Always 127.0.0.1: the app holds an API key, so it must not be reachable from the network.
+    uvicorn.run(create_app(), host="127.0.0.1", port=port, log_level="warning")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     load_dotenv()  # reads .env into the environment; existing variables win
     parser = argparse.ArgumentParser(prog="runut", description="Turn an SOP into BPMN with source links.")
@@ -63,7 +76,11 @@ def main(argv: list[str] | None = None) -> int:
     gen.add_argument("--check", action="store_true", help="run Clarity on the result")
     gen.add_argument("--fresh", action="store_true", help="ask the AI again instead of using the saved answer")
     gen.add_argument("--name", help="process name (default: the SOP's title)")
+    srv = sub.add_parser("serve", help="start the web app on http://127.0.0.1 (this computer only)")
+    srv.add_argument("--port", type=int, default=8000)
     args = parser.parse_args(argv)
+    if args.command == "serve":
+        return _serve(args.port)
     try:
         return _generate(args)
     except (RunutError, ValueError, OSError) as exc:

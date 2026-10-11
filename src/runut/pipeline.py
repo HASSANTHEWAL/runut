@@ -94,7 +94,7 @@ def run_sop(
     xml = to_bpmn(cleaned.draft, sentences, process_name=title)
     clarity = run_checks(parse_bpmn(xml.encode()), load_config())
     d = cleaned.draft
-    report("draw", "done", {"lanes": len(d.actors), "tasks": len(d.tasks), "score": clarity.score.value})
+    report("draw", "done", {"lanes": len(d.actors), "tasks": len(d.tasks), "score": clarity.score.rounded})
 
     return PipelineResult(sentences=sentences, draft=d, dropped=cleaned.dropped, bpmn_xml=xml,
                           report=clarity, process_name=title, used=used)

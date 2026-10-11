@@ -27,6 +27,16 @@ def test_summary_always_says_how_many_of_50_were_checked():
     assert score.summary() == "Score 50 (3 of 50 guidelines checked, 2 applied)"
 
 
+def test_half_points_round_up_everywhere():
+    # 62.5 must read 63 in the CLI and in the web app alike (Python's round()
+    # would give 62, JavaScript's Math.round 63).
+    results = [result(Status.RESPECTED), result(Status.RESPECTED),
+               result(Status.VIOLATED), result(Status.NEEDS_REVIEW)]
+    score = compute_score(results)
+    assert score.rounded == 63
+    assert score.summary().startswith("Score 63 ")
+
+
 def test_no_applicable_guideline_gives_no_score():
     score = compute_score([result(Status.NOT_APPLICABLE)])
     assert score.value is None

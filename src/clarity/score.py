@@ -8,6 +8,7 @@ so the score never looks like it covers all 50.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 from clarity.framework import TOTAL_GUIDELINES, CheckResult, Status
@@ -20,11 +21,16 @@ class Score:
     applicable: int       # of those, how many applied to this model
     total: int = TOTAL_GUIDELINES
 
+    @property
+    def rounded(self) -> int | None:
+        """Half points round up (92.5 -> 93), the same in every place we show it."""
+        return None if self.value is None else math.floor(self.value + 0.5)
+
     def summary(self) -> str:
         coverage = f"{self.checked} of {self.total} guidelines checked, {self.applicable} applied"
         if self.value is None:
             return f"Score n/a ({coverage})"
-        return f"Score {round(self.value)} ({coverage})"
+        return f"Score {self.rounded} ({coverage})"
 
 
 def compute_score(results: list[CheckResult]) -> Score:

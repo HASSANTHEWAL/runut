@@ -1,0 +1,94 @@
+// Pure helpers (no React), so they are easy to test.
+import type { Gap, GuidelineResult, Result, Review } from "./types";
+
+/** Apply the consultant's "Ubah" label edits to the BPMN XML. */
+export function applyEdits(xml: string, reviews: Record<string, Review>): string {
+  const edits = Object.entries(reviews).filter(([, r]) => r.decision === "edited" && r.newName);
+  if (edits.length === 0) return xml;
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  for (const [id, r] of edits) {
+    const el = [...doc.getElementsByTagName("*")].find((e) => e.getAttribute("id") === id);
+    el?.setAttribute("name", r.newName!);
+  }
+  // Browsers differ on whether the serializer writes the declaration; write our own, on its own line.
+  const body = new XMLSerializer().serializeToString(doc).replace(/^<\?xml[^>]*\?>\s*/, "");
+  return `<?xml version="1.0" encoding="utf-8"?>\n${body}`;
+}
+
+/** Score per category, the same rule as Clarity: respected 1, needs_review 0.5. */
+export function categoryScores(results: GuidelineResult[]) {
+  const by = new Map<string, { points: number; applicable: number }>();
+  for (const r of results) {
+    if (r.status === "not_applicable") {
+      if (!by.has(r.category)) by.set(r.category, { points: 0, applicable: 0 });
+      continue;
+    }
+    const c = by.get(r.category) ?? { points: 0, applicable: 0 };
+    c.points += r.status === "respected" ? 1 : r.status === "needs_review" ? 0.5 : 0;
+    c.applicable += 1;
+    by.set(r.category, c);
+  }
+  return [...by]
+    .filter(([, c]) => c.applicable > 0)
+    .map(([category, c]) => ({ category, score: Math.round((c.points / c.applicable) * 100), applicable: c.applicable }));
+}
+
+/** Elements that cite one of the gap's source sentences. */
+export function elementsForGap(gap: Gap, elements: Result["elements"]): string[] {
+  return Object.entries(elements)
+    .filter(([, e]) => e.sources.some((s) => gap.sources.includes(s)))
+    .map(([id]) => id);
+}
+
+/** Every element touched by any gap (shown with a "potensi celah" marker). */
+export function gapElementIds(result: Result): Set<string> {
+  return new Set(result.gaps.flatMap((g) => elementsForGap(g, result.elements)));
+}
+
+export function reviewProgress(result: Result, reviews: Record<string, Review>) {
+  const ids = Object.keys(result.elements);
+  const count = (d: Review["decision"]) => ids.filter((id) => reviews[id]?.decision === d).length;
+  return {
+    reviewed: ids.filter((id) => reviews[id]).length,
+    total: ids.length,
+    accepted: count("accepted"),
+    edited: count("edited"),
+    rejected: count("rejected"),
+  };
+}
+
+/** The JSON report: model, sources, gaps, Clarity, and the consultant's review. */
+export function buildReport(result: Result, reviews: Record<string, Review>, gapChecks: boolean[]) {
+  const progress = reviewProgress(result, reviews);
+  const allGapsConfirmed = result.gaps.every((_, i) => gapChecks[i]);
+  const approved = progress.reviewed === progress.total && progress.rejected === 0 && allGapsConfirmed;
+  return {
+    generator: "Runut + Clarity",
+    file: result.filename,
+    process: result.process_name,
+    source_of_answer: result.used,
+    model: result.model,
+    status: approved ? "approved_by_consultant" : "draft",
+    review: progress,
+    elements: Object.fromEntries(
+      Object.entries(result.elements).map(([id, e]) => [id, {
+        ...e,
+        decision: reviews[id]?.decision ?? "pending",
+        ...(reviews[id]?.newName ? { new_name: reviews[id]!.newName } : {}),
+      }]),
+    ),
+    gaps: result.gaps.map((g, i) => ({ ...g, confirmed: Boolean(gapChecks[i]) })),
+    sentences: result.sentences,
+    clarity: result.clarity,
+  };
+}
+
+/** Save text as a file in the browser. */
+export function download(name: string, text: string, type: string) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

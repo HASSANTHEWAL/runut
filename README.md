@@ -29,6 +29,26 @@ cp .env.example .env   # then fill in your own key; .env is never committed
 Runut saves each AI answer in `.runut-cache/` (not committed), so the same
 SOP gives the same BPMN and is only paid for once. Add `--fresh` to ask again.
 
+## Web app
+
+```bash
+cd web && npm install && npm run build && cd ..   # once, and after frontend changes
+.venv/bin/python -m runut serve                    # http://127.0.0.1:8000
+```
+
+Four screens, as in `docs/design/`: upload (or **Coba contoh**: the saved
+example, instantly, no AI call) → analysis with live steps → workspace
+(diagram, source sentences, Bukti with Terima / Ubah / Tolak, Celah, and
+Verifikasi: the Clarity score and guideline list; click a guideline to
+highlight its elements) → export (BPMN XML with your edits, JSON report).
+Bahasa Indonesia first; English via the toggle.
+
+For frontend work, run `npm run dev` in `web/` (http://127.0.0.1:5173,
+passes `/api` on to the server above).
+
+Safety: the server listens on 127.0.0.1 only and keeps the API key; the
+browser never sees it. Uploads: .txt, .pdf, .docx, .bpmn, at most 5 MB.
+
 ## Choosing the AI
 
 Set these in `.env`:
@@ -54,5 +74,6 @@ with a message saying when to try again.
 
 ```bash
 .venv/bin/python -m pytest -q                 # offline, never calls an API
+(cd web && npm test)                          # frontend logic
 RUNUT_LIVE=1 .venv/bin/python -m pytest -q -m live   # one real call, with the provider in .env
 ```

@@ -77,9 +77,9 @@ class Job:
     def on_step(self, key: str, phase: str, detail: dict) -> None:
         step = next(s for s in self.steps if s.key == key)
         if phase == "start":
-            step.state, step.started = "running", time.monotonic()
+            step.state, step.started, step.detail = "running", time.monotonic(), dict(detail)
         else:
-            step.state, step.detail = "done", detail
+            step.state, step.detail = "done", step.detail | detail
             step.seconds = round(time.monotonic() - (step.started or time.monotonic()), 2)
 
     def fail(self, message: str) -> None:
@@ -98,7 +98,7 @@ class Job:
 
 def clarity_to_dict(report: Report) -> dict:
     return {
-        "score": asdict(report.score) | {"summary": report.score.summary()},
+        "score": asdict(report.score) | {"rounded": report.score.rounded, "summary": report.score.summary()},
         "results": [
             {"gid": r.gid, "name": r.name, "category": r.category, "status": r.status.value,
              "partial": r.partial, "violations": [

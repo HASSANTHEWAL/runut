@@ -90,6 +90,8 @@ def test_check_a_bpmn_file(env):
     statuses = {g["gid"]: g["status"] for g in result["clarity"]["results"]}
     assert statuses[17] == "violated"
     assert result["clarity"]["score"]["checked"] == 22 and result["clarity"]["score"]["total"] == 50
+    score = result["clarity"]["score"]
+    assert score["rounded"] == int(score["value"] + 0.5)  # the web app shows this number as-is
 
 
 def test_check_rejects_a_broken_bpmn(env):
@@ -176,3 +178,15 @@ def test_serves_the_built_frontend_with_safe_headers(env, tmp_path):
     assert r.headers["x-content-type-options"] == "nosniff"
     assert "default-src 'self'" in r.headers["content-security-policy"]
     assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
+
+
+def test_a_running_step_already_shows_its_details():
+    # The "Menunggu AI" card names the model while it waits, not only afterwards.
+    from runut.web import Job, Step
+
+    job = Job(id="j", steps=[Step(k) for k in ("read", "ai", "check", "draw")])
+    job.on_step("ai", "start", {"provider": "gemini", "model": "gemini-3.6-flash"})
+    ai = job.to_dict()["steps"][1]
+    assert ai["state"] == "running" and ai["detail"]["model"] == "gemini-3.6-flash"
+    job.on_step("ai", "done", {"used": "ai"})
+    assert job.to_dict()["steps"][1]["detail"] == {"provider": "gemini", "model": "gemini-3.6-flash", "used": "ai"}

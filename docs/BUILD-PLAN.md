@@ -73,8 +73,13 @@ Goal: AI checks for labels, and automatic fixes that raise the score.
 1. AI checks (LLM, temperature 0, JSON output, drop any element ID that does not exist): semantic parts of ID 30 (verb + object, Indonesian and English) and ID 27. Mark their source as "AI".
 2. Repair loop for Runut output, only for safe fixes: add "?" to gateway questions, add a missing end event, remove a 1-in-1-out gateway, insert a gateway for an implicit split, choose a default flow when the SOP names the "otherwise" path. Re-generate, re-check, and show score before → after with a change log.
 3. Never invent business logic. If a fix needs information the SOP does not have, add it to gaps instead.
+4. Gap rules: deterministic checks that run after the AI and add gaps it missed. Test first: one fixture per rule that must fire, one that must not.
+   - **Check step without a decision.** A task whose source sentence has a check verb (memeriksa, memverifikasi, menilai, cek, validasi, verify, check) and that is not followed directly by a decision (exclusive gateway) → gap "Apa yang terjadi jika pemeriksaan gagal?". Example from the sample SOP: K8 (Bagian Keuangan memverifikasi bukti pembayaran).
+   - **Deadline without a late path.** A source sentence with a deadline phrase (paling lambat, maksimal … hari, within … days) and no path for being late (no timer event or decision about it) → gap "Apa yang terjadi jika terlambat?". Example: K2 (paling lambat 7 hari).
+   - **Actor not named in the source.** A task whose actor name does not appear in any of its source sentences → mark the actor "disimpulkan, perlu konfirmasi" (inferred, needs confirmation). Example: K7 (Klaim yang disetujui diteruskan kepada Bagian Keuangan: who forwards it is not said).
+   Word lists live in config, Indonesian and English. Measured on the sample SOP: Gemini found only the planted gap (K6) and missed the K8 and K2 gaps.
 
-Done when: the sample SOP shows a higher score after repair, with a change log.
+Done when: the sample SOP shows a higher score after repair, with a change log, and the gap rules add the K8 and K2 gaps and flag the K7 actor.
 
 ---
 

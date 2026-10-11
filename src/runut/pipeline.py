@@ -21,6 +21,7 @@ from clarity.engine import Report, load_config, run_checks
 from clarity.parser import parse_bpmn
 from runut.bpmn import to_bpmn
 from runut.checks import clean
+from runut.gaprules import apply_gap_rules
 from runut.llm import RunutError, Settings, generate_draft
 from runut.schema import RunutDraft
 from runut.sop import Sentence, load_sop, split_sentences
@@ -87,13 +88,17 @@ def run_sop(
 
     report("check", "start", {})
     cleaned = clean(draft, sentences)
-    report("check", "done", {"dropped": len(cleaned.dropped), "gaps": len(cleaned.draft.gaps)})
+    checked = apply_gap_rules(cleaned.draft, sentences)  # gaps the AI missed
+    gaps = checked.gaps
+    report("check", "done", {"dropped": len(cleaned.dropped), "gaps": len(gaps),
+                             "gaps_ai": sum(g.origin == "ai" for g in gaps),
+                             "gaps_rule": sum(g.origin == "rule" for g in gaps)})
 
     report("draw", "start", {})
     title = name or process_name(sentences, filename)
-    xml = to_bpmn(cleaned.draft, sentences, process_name=title)
+    xml = to_bpmn(checked, sentences, process_name=title)
     clarity = run_checks(parse_bpmn(xml.encode()), load_config())
-    d = cleaned.draft
+    d = checked
     report("draw", "done", {"lanes": len(d.actors), "tasks": len(d.tasks), "score": clarity.score.rounded})
 
     return PipelineResult(sentences=sentences, draft=d, dropped=cleaned.dropped, bpmn_xml=xml,

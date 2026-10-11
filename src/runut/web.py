@@ -110,10 +110,12 @@ def clarity_to_dict(report: Report) -> dict:
 
 
 def _elements(draft: RunutDraft) -> dict:
-    out = {t.id: {"kind": "task", "name": t.name, "actor": t.actor, "sources": t.source_sentences} for t in draft.tasks}
-    out |= {g.id: {"kind": "gateway", "name": g.question, "actor": None, "sources": g.source_sentences}
-            for g in draft.gateways}
-    out |= {e.id: {"kind": "event", "name": e.name, "actor": None, "sources": e.source_sentences} for e in draft.events}
+    out = {t.id: {"kind": "task", "name": t.name, "actor": t.actor, "actor_inferred": t.actor_inferred,
+                  "sources": t.source_sentences} for t in draft.tasks}
+    out |= {g.id: {"kind": "gateway", "name": g.question, "actor": None, "actor_inferred": False,
+                   "sources": g.source_sentences} for g in draft.gateways}
+    out |= {e.id: {"kind": "event", "name": e.name, "actor": None, "actor_inferred": False,
+                   "sources": e.source_sentences} for e in draft.events}
     return out
 
 
@@ -123,7 +125,8 @@ def _result(r: PipelineResult, filename: str, settings: Settings) -> dict:
         "provider": settings.provider, "model": settings.model,
         "sentences": [{"id": s.id, "text": s.text} for s in r.sentences],
         "elements": _elements(r.draft),
-        "gaps": [{"description": g.description, "sources": g.source_sentences} for g in r.draft.gaps],
+        "gaps": [{"description": g.description, "sources": g.source_sentences, "origin": g.origin, "rule": g.rule}
+                 for g in r.draft.gaps],
         "dropped": r.dropped,
         "bpmn_xml": r.bpmn_xml,
         "clarity": clarity_to_dict(r.report),
@@ -198,7 +201,8 @@ def create_app(
             or Path(filename).stem, "used": None, "provider": None, "model": None,
             "sentences": [], "gaps": [], "dropped": [],
             "elements": {e.id: {"kind": "task" if e.is_activity else "gateway" if e.is_gateway else "event",
-                                "name": e.name, "actor": lane_name.get(e.lane_id), "sources": []}
+                                "name": e.name, "actor": lane_name.get(e.lane_id), "actor_inferred": False,
+                                "sources": []}
                          for e in model.elements},
             "bpmn_xml": data.decode("utf-8", errors="replace"),
             "clarity": clarity_to_dict(report),

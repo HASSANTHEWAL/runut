@@ -1,0 +1,25 @@
+# Runut rule profile: word lists for the gap rules (runut/gaprules.py).
+# Indonesian and English. Matching ignores upper/lower case.
+
+[gap_rules]
+# A task whose verb (the first word of its name) is one of these is a check
+# step; it needs a decision right after it ("Apa yang terjadi jika
+# pemeriksaan gagal?"). Base forms too, because task names often use them.
+check_verbs = [
+  "memeriksa", "periksa", "memverifikasi", "verifikasi", "menilai", "nilai",
+  "cek", "mengecek", "validasi", "memvalidasi",
+  "check", "verify", "validate", "review", "inspect",
+]
+# A sentence matching one of these (regular expressions) sets a deadline;
+# it needs a path for being late ("Apa yang terjadi jika terlambat?").
+deadline_patterns = [
+  "paling lambat",
+  "selambat-lambatnya",
+  "maksimal\\s+\\S+\\s+(hari|minggu|bulan|jam)",
+  "dalam\\s+waktu\\s+\\S+\\s+(hari|minggu|bulan|jam)",
+  "within\\s+\\S+\\s+(business\\s+|working\\s+)?(days?|weeks?|months?|hours?)",
+  "no\\s+later\\s+than",
+  "at\\s+the\\s+latest",
+]
+# A decision whose question has one of these words is a path for lateness.
+late_words = ["terlambat", "lambat", "lewat", "kedaluwarsa", "late", "overdue", "deadline", "expired"]

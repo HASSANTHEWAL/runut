@@ -45,7 +45,8 @@ def _generate(args: argparse.Namespace) -> int:
     print(f"\n{len(d.gaps)} gap{'s' if len(d.gaps) != 1 else ''} (the SOP does not say):")
     for g in d.gaps:
         where = f" [{', '.join(g.source_sentences)}]" if g.source_sentences else ""
-        print(f"  - {g.description}{where}")
+        found_by = "AI" if g.origin == "ai" else "aturan"
+        print(f"  - [{found_by}] {g.description}{where}")
 
     if args.check:
         from clarity.cli import format_report

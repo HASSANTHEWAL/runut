@@ -20,7 +20,7 @@ function detail(lang: Lang, step: JobStep, job: Job): string {
   switch (step.key) {
     case "read": return t(lang, "readDone", { n: d.sentences });
     case "ai": return t(lang, d.used === "example" ? "aiExample" : d.used === "cache" ? "aiCache" : "aiNew", { model });
-    case "check": return t(lang, "checkDone", { dropped: d.dropped, gaps: d.gaps });
+    case "check": return t(lang, "checkDone", { dropped: d.dropped, gaps: d.gaps, ai: d.gaps_ai ?? d.gaps, rule: d.gaps_rule ?? 0 });
     case "draw": return t(lang, "drawDone", { lanes: d.lanes, score: d.score ?? "–" });
   }
 }

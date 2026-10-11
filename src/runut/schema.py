@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
+from pydantic.json_schema import SkipJsonSchema
 
 # No `pattern` here on purpose: the SDK only checks patterns after the answer
 # arrives, so one odd ID would throw away the whole (paid) answer. The rule is
@@ -25,6 +26,9 @@ class Task(BaseModel):
     name: str = Field(description="Verb + object in the SOP's language, e.g. 'Verifikasi Dokumen'. At most 6 words.")
     actor: str = Field(description="Who does it: one of the names in actors.")
     source_sentences: list[SentenceId] = Field(description=SOURCES)
+    # Ours, never in the AI's schema: set by the gap rules when the actor's
+    # name is not in the source sentence ("disimpulkan, perlu konfirmasi").
+    actor_inferred: SkipJsonSchema[bool] = False
 
 
 class Gateway(BaseModel):
@@ -51,6 +55,10 @@ class Flow(BaseModel):
 class Gap(BaseModel):
     description: str = Field(description="What the SOP does not say, in the SOP's language.")
     source_sentences: list[SentenceId] = Field(description=SOURCES)
+    # Ours, never in the AI's schema (so cached answers keep their key):
+    # who found the gap ("ai" or "rule") and which rule did.
+    origin: SkipJsonSchema[Literal["ai", "rule"]] = "ai"
+    rule: SkipJsonSchema[str | None] = None
 
 
 class RunutDraft(BaseModel):

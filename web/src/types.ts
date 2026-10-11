@@ -32,12 +32,15 @@ export interface ElementInfo {
   kind: "task" | "gateway" | "event";
   name: string | null;
   actor: string | null;
+  actor_inferred: boolean; // the SOP does not name who does it: "disimpulkan, perlu konfirmasi"
   sources: string[];
 }
 
 export interface Gap {
   description: string;
   sources: string[];
+  origin: "ai" | "rule"; // who found it: the AI, or one of our gap rules
+  rule: string | null;
 }
 
 export interface Result {

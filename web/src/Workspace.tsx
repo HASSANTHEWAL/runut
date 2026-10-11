@@ -148,7 +148,12 @@ function Evidence({ lang, result, id, reviews, setReview }: {
     <>
       <div className="kind">{t(lang, KIND[el.kind])}</div>
       <h3>{name}</h3>
-      {el.actor && <div className="note">{t(lang, "actor", { actor: el.actor })}</div>}
+      {el.actor && (
+        <div className="note">
+          {t(lang, "actor", { actor: el.actor })}
+          {el.actor_inferred && <span className="pill amber small">{t(lang, "inferred")}</span>}
+        </div>
+      )}
       <span className={`pill ${el.sources.length ? "green" : "grey"}`}>
         {el.sources.length ? t(lang, "supported") : t(lang, "noSource")}
       </span>
@@ -196,10 +201,18 @@ function Gaps({ lang, result, active, onPick }: { lang: Lang; result: Result; ac
   return (
     <>
       <p className="note" style={{ marginTop: 0 }}>{t(lang, "gapsIntro")}</p>
+      <p className="note">{t(lang, "gapCounts", {
+        ai: result.gaps.filter((g) => g.origin === "ai").length,
+        rule: result.gaps.filter((g) => g.origin === "rule").length,
+      })}</p>
       {result.gaps.map((g, i) => {
         const names = elementsForGap(g, result.elements).map((id) => result.elements[id].name || id);
         return (
           <button key={i} className={`gapcard${active === i ? " on" : ""}`} onClick={() => onPick(i)}>
+            <span className={`origin ${g.origin}`}>
+              {g.origin === "ai" ? t(lang, "originAi")
+                : `${t(lang, "originRule")}${g.rule ? ` · ${t(lang, `rule_${g.rule}` as Key)}` : ""}`}
+            </span>
             <p>{g.description}</p>
             <span className="rel">{t(lang, "related", { names: [...names, ...g.sources].join(" · ") })}</span>
           </button>

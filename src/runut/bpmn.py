@@ -47,10 +47,11 @@ class _Node:
     name: str
     sources: list[str]
     actor: str | None = None
+    actor_inferred: bool = False
 
 
 def _nodes(draft: RunutDraft) -> list[_Node]:
-    nodes = [_Node(t.id, "task", "task", t.name, t.source_sentences, t.actor) for t in draft.tasks]
+    nodes = [_Node(t.id, "task", "task", t.name, t.source_sentences, t.actor, t.actor_inferred) for t in draft.tasks]
     nodes += [_Node(g.id, "gateway", f"{g.kind}Gateway", g.question, g.source_sentences) for g in draft.gateways]
     nodes += [_Node(e.id, "event", f"{e.kind}Event", e.name, e.source_sentences) for e in draft.events]
     return nodes
@@ -163,7 +164,10 @@ def to_bpmn(draft: RunutDraft, sentences: list[Sentence], *, process_name: str =
         ext = ET.SubElement(process, _q(BPMN_NS, "extensionElements"))
         gaps = ET.SubElement(ext, _q(RUNUT_NS, "gaps"))
         for g in draft.gaps:
-            ET.SubElement(gaps, _q(RUNUT_NS, "gap"), {"sources": " ".join(g.source_sentences)}).text = g.description
+            attrs = {"sources": " ".join(g.source_sentences), "origin": g.origin}
+            if g.rule:
+                attrs["rule"] = g.rule
+            ET.SubElement(gaps, _q(RUNUT_NS, "gap"), attrs).text = g.description
 
     if draft.actors:
         lane_set = ET.SubElement(process, _q(BPMN_NS, "laneSet"), {"id": fresh("LaneSet_Runut")})
@@ -183,9 +187,13 @@ def to_bpmn(draft: RunutDraft, sentences: list[Sentence], *, process_name: str =
         el = ET.SubElement(process, _q(BPMN_NS, n.xml_tag), attrs)
         ET.SubElement(el, _q(BPMN_NS, "documentation")).text = "\n".join(
             f"{sid}: {text_of[sid]}" for sid in n.sources)
-        refs = ET.SubElement(ET.SubElement(el, _q(BPMN_NS, "extensionElements")), _q(RUNUT_NS, "sources"))
+        ext = ET.SubElement(el, _q(BPMN_NS, "extensionElements"))
+        refs = ET.SubElement(ext, _q(RUNUT_NS, "sources"))
         for sid in n.sources:
             ET.SubElement(refs, _q(RUNUT_NS, "source"), {"ref": sid})
+        if n.actor_inferred:
+            # The SOP does not say who does this step: "disimpulkan, perlu konfirmasi".
+            ET.SubElement(ext, _q(RUNUT_NS, "actor"), {"name": n.actor or "", "inferred": "true"})
 
     for fid, f in zip(flow_ids, draft.flows):
         attrs = {"id": fid, "sourceRef": f.source, "targetRef": f.target}

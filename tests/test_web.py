@@ -131,7 +131,12 @@ def test_generate_runs_the_four_steps_and_returns_the_model(env):
     assert result["kind"] == "sop" and result["used"] == "ai"
     assert len(result["sentences"]) == 10 and len(result["elements"]) == 16
     assert result["elements"]["T_VerifikasiBukti"]["sources"] == ["K8"]
-    assert result["gaps"][0]["sources"] == ["K6"]
+    assert result["gaps"][0] == {"description": result["gaps"][0]["description"], "sources": ["K6"],
+                                 "origin": "ai", "rule": None}
+    assert [(g["origin"], g["rule"]) for g in result["gaps"][1:]] == [
+        ("rule", "check_without_decision"), ("rule", "deadline_without_late_path"), ("rule", "inferred_actor")]
+    assert result["elements"]["T_TeruskanKlaim"]["actor_inferred"] is True
+    assert result["elements"]["T_VerifikasiBukti"]["actor_inferred"] is False
     assert result["bpmn_xml"].startswith("<?xml")
     assert SECRET not in r.text + c.get(f"/api/jobs/{r.json()['job_id']}").text
 

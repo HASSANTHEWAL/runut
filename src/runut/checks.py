@@ -80,7 +80,7 @@ def clean(draft: RunutDraft, sentences: list[Sentence]) -> CleanResult:
             dropped.append(f"{element.id}: no source sentence in the SOP")
             gaps.append(Gap(
                 description=f"'{label}' ({element.id}) is not backed by any SOP sentence, so Runut left it out.",
-                source_sentences=[],
+                source_sentences=[], origin="rule", rule="unsourced_element",
             ))
             return None
         seen.add(element.id)
@@ -97,7 +97,7 @@ def clean(draft: RunutDraft, sentences: list[Sentence]) -> CleanResult:
             dropped.append(f"flow {f.source} -> {f.target}: {', '.join(missing)} does not exist")
             gaps.append(Gap(
                 description=f"Flow {f.source} -> {f.target} points to {', '.join(missing)}, which is not in the model; the path after it is unclear.",
-                source_sentences=[],
+                source_sentences=[], origin="rule", rule="missing_link",
             ))
         elif (f.source, f.target) not in pairs:
             pairs.add((f.source, f.target))

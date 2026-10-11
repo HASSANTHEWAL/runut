@@ -60,8 +60,19 @@ def test_gaps_are_stored_in_the_process(xml):
     root = ET.fromstring(xml)
     gaps = list(root.iter(f"{{{RUNUT_NS}}}gap"))
     assert len(gaps) == 1
-    assert gaps[0].get("sources") == "K6"
+    assert gaps[0].get("sources") == "K6" and gaps[0].get("origin") == "ai"
     assert "tidak disetujui" in gaps[0].text
+
+
+def test_rule_gaps_and_inferred_actors_are_stored_too(sentences, draft):
+    from runut.gaprules import apply_gap_rules
+
+    root = ET.fromstring(to_bpmn(apply_gap_rules(draft, sentences), sentences))
+    origins = [(g.get("origin"), g.get("rule")) for g in root.iter(f"{{{RUNUT_NS}}}gap")]
+    assert ("rule", "deadline_without_late_path") in origins
+    task = next(e for e in root.iter() if e.get("id") == "T_Terus")
+    actor = next(task.iter(f"{{{RUNUT_NS}}}actor"))
+    assert actor.get("name") == "Atasan Langsung" and actor.get("inferred") == "true"
 
 
 def test_one_lane_per_actor_and_gateways_follow_their_neighbours(model):

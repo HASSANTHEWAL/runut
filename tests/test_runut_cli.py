@@ -31,7 +31,8 @@ def test_generate_from_cache_writes_bpmn_and_reports_the_gap(cache, tmp_path, ca
     assert main(["generate", str(SOP), "-o", str(out)]) == 0
     text = capsys.readouterr().out
     assert "saved answer" in text
-    assert "1 gap" in text and "tidak disetujui" in text
+    assert "4 gaps" in text and "tidak disetujui" in text
+    assert "[AI]" in text and "[aturan]" in text
     model = parse_bpmn(out)
     assert len(model.elements) == 16
     assert model.processes[0].name == "Prosedur Penggantian Biaya Perjalanan Dinas"  # the SOP's title

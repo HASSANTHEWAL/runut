@@ -4,46 +4,35 @@ from __future__ import annotations
 
 import argparse
 import os
-import re
 import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
 
-from runut.bpmn import to_bpmn
-from runut.checks import clean
 from runut.gemini import WARNING as GEMINI_WARNING
-from runut.llm import DEFAULT_CACHE_DIR, RunutError, generate_draft, settings_from_env
-from runut.sop import Sentence, load_sop, split_sentences
-
-
-def _process_name(sentences: list[Sentence], path: Path) -> str:
-    """The SOP's title when its first line is one (short, no full stop); else the file name."""
-    first = sentences[0].text
-    if not re.search(r"[.!?:]$", first) and len(first.split()) <= 10:
-        return first
-    return path.stem.replace("_", " ").replace("-", " ")
+from runut.llm import DEFAULT_CACHE_DIR, RunutError, settings_from_env
+from runut.pipeline import run_sop
 
 
 def _generate(args: argparse.Namespace) -> int:
     path = Path(args.sop)
-    sentences = split_sentences(load_sop(path))
-    if not sentences:
-        raise RunutError(f"No text found in {path.name}.")
     settings = settings_from_env()
     cache_dir = Path(os.environ.get("RUNUT_CACHE_DIR") or DEFAULT_CACHE_DIR)
     if settings.provider == "gemini":
         print(f"WARNING: {GEMINI_WARNING}\n")
-    print(f"Read {len(sentences)} sentences (K1-K{len(sentences)}) from {path.name}")
 
-    draft, cached = generate_draft(sentences, settings=settings, cache_dir=cache_dir, fresh=args.fresh)
-    print("Using the saved answer for this SOP (use --fresh to ask again)" if cached
-          else f"New answer from {settings.provider} {settings.model}, saved in {cache_dir}/")
+    def on_step(step: str, phase: str, detail: dict) -> None:
+        if step == "read" and phase == "done":
+            n = detail["sentences"]
+            print(f"Read {n} sentences (K1-K{n}) from {path.name}")
+        if step == "ai" and phase == "done":
+            print("Using the saved answer for this SOP (use --fresh to ask again)" if detail["used"] == "cache"
+                  else f"New answer from {settings.provider} {settings.model}, saved in {cache_dir}/")
 
-    result = clean(draft, sentences)
+    result = run_sop(path.read_bytes(), filename=path.name, settings=settings, cache_dir=cache_dir,
+                     fresh=args.fresh, on_step=on_step, name=args.name)
     d = result.draft
-    Path(args.output).write_text(to_bpmn(d, sentences, process_name=args.name or _process_name(sentences, path)),
-                                 encoding="utf-8")
+    Path(args.output).write_text(result.bpmn_xml, encoding="utf-8")
     print(f"Wrote {args.output}: {len(d.tasks)} tasks, {len(d.gateways)} gateways, "
           f"{len(d.events)} events, {len(d.flows)} flows, {len(d.actors)} lanes")
 
@@ -58,11 +47,9 @@ def _generate(args: argparse.Namespace) -> int:
 
     if args.check:
         from clarity.cli import format_report
-        from clarity.engine import load_config, run_checks
-        from clarity.parser import parse_bpmn
 
         print()
-        print(format_report(run_checks(parse_bpmn(args.output), load_config()), args.output))
+        print(format_report(result.report, args.output))
     return 0
 
 

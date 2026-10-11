@@ -28,6 +28,8 @@ def _id02_check(model: Model, config: Config) -> Outcome:
                 message=f"Process has {size} activities and gateways (limit {limit}).",
                 measured=size, threshold=limit,
                 suggestion="Split the process, or move groups of steps into sub-processes.",
+                pesan=f"Proses memiliki {size} aktivitas dan gateway (batas {limit}).",
+                saran="Pecah proses ini, atau kelompokkan langkah ke dalam sub-proses.",
             ))
     return Outcome.from_violations(violations)
 
@@ -45,6 +47,8 @@ def _id08_check(model: Model, config: Config) -> Outcome:
             message=f"Activity '{a.name or a.id}' has no documentation.",
             measured="empty", threshold="non-empty documentation",
             suggestion="Add a short description in the activity's documentation field.",
+            pesan=f"Aktivitas '{a.name or a.id}' tidak punya deskripsi (documentation).",
+            saran="Tambahkan deskripsi singkat di kolom documentation aktivitas.",
         )
         for a in model.activities if not a.documentation
     ]
@@ -74,6 +78,8 @@ def _id12_check(model: Model, config: Config) -> Outcome:
                     message=f"'{scope}' has no {word} event.",
                     measured=0, threshold=1,
                     suggestion=f"Add an explicit {word} event so readers see where the flow {'begins' if word == 'start' else 'ends'}.",
+                    pesan=f"'{scope}' tidak punya {word} event.",
+                    saran=f"Tambahkan {word} event yang eksplisit agar pembaca tahu di mana alur {'dimulai' if word == 'start' else 'berakhir'}.",
                 ))
     return Outcome.from_violations(violations)
 
@@ -101,6 +107,8 @@ def _id13_check(model: Model, config: Config) -> Outcome:
                     message=f"'{scope}' has {len(starts)} start events.",
                     measured=len(starts), threshold=1,
                     suggestion="Use one start event; for different triggers use one event-based start (event-based gateway after a single start).",
+                    pesan=f"'{scope}' punya {len(starts)} start event.",
+                    saran="Gunakan satu start event; untuk pemicu yang berbeda, pakai event-based gateway setelah satu start event.",
                 )
                 for s in starts
             ]
@@ -108,8 +116,8 @@ def _id13_check(model: Model, config: Config) -> Outcome:
 
 
 GUIDELINES = [
-    Guideline(2, "Minimize model size", CATEGORY, _id02_applies, _id02_check),
-    Guideline(8, "Provide activity descriptions", CATEGORY, _id08_applies, _id08_check),
-    Guideline(12, "Use start and end events explicitly", CATEGORY, _id12_applies, _id12_check),
-    Guideline(13, "Use start events consistently", CATEGORY, _id13_applies, _id13_check),
+    Guideline(2, "Minimize model size", CATEGORY, _id02_applies, _id02_check, nama="Minimalkan ukuran model"),
+    Guideline(8, "Provide activity descriptions", CATEGORY, _id08_applies, _id08_check, nama="Beri deskripsi aktivitas"),
+    Guideline(12, "Use start and end events explicitly", CATEGORY, _id12_applies, _id12_check, nama="Gunakan start dan end event secara eksplisit"),
+    Guideline(13, "Use start events consistently", CATEGORY, _id13_applies, _id13_check, nama="Gunakan start event secara konsisten"),
 ]

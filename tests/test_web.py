@@ -89,6 +89,9 @@ def test_check_a_bpmn_file(env):
     assert result["kind"] == "bpmn" and result["sentences"] == []
     statuses = {g["gid"]: g["status"] for g in result["clarity"]["results"]}
     assert statuses[17] == "violated"
+    g17 = next(g for g in result["clarity"]["results"] if g["gid"] == 17)
+    assert g17["nama"] == "Tandai gateway eksklusif"
+    assert g17["violations"][0]["pesan"].startswith("Gateway eksklusif") and g17["violations"][0]["saran"]
     assert result["clarity"]["score"]["checked"] == 22 and result["clarity"]["score"]["total"] == 50
     score = result["clarity"]["score"]
     assert score["rounded"] == int(score["value"] + 0.5)  # the web app shows this number as-is

@@ -100,7 +100,7 @@ def clarity_to_dict(report: Report) -> dict:
     return {
         "score": asdict(report.score) | {"rounded": report.score.rounded, "summary": report.score.summary()},
         "results": [
-            {"gid": r.gid, "name": r.name, "category": r.category, "status": r.status.value,
+            {"gid": r.gid, "name": r.name, "nama": r.nama, "category": r.category, "status": r.status.value,
              "partial": r.partial, "violations": [
                  {k: (v if isinstance(v, (str, int, float, type(None))) else str(v)) for k, v in asdict(x).items()}
                  for x in r.violations]}

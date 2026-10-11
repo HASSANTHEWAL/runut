@@ -241,7 +241,7 @@ function Verify({ lang, result, active, onPick }: { lang: Lang; result: Result; 
       <div className="cats">
         {cats.map((c) => (
           <div className="cat" key={c.category}>
-            <span>{c.category}</span>
+            <span>{t(lang, `cat_${c.category}` as Key)}</span>
             <div className="bar"><span style={{ width: `${c.score}%` }} /></div>
             <span>{c.score}</span>
           </div>
@@ -250,21 +250,24 @@ function Verify({ lang, result, active, onPick }: { lang: Lang; result: Result; 
       <p className="note">{t(lang, "clickGuideline")}</p>
       {[...byCategory].map(([category, rows]) => (
         <div key={category} style={{ marginBottom: 18 }}>
-          <div className="kind" style={{ margin: "14px 0 8px" }}>{category.toUpperCase()}</div>
+          <div className="kind" style={{ margin: "14px 0 8px" }}>{t(lang, `cat_${category}` as Key).toUpperCase()}</div>
           <div className="glist">
             {rows.map((g) => (
               <div key={g.gid}>
                 <button className={`grow s-${g.status}${active === g.gid ? " on" : ""}`} onClick={() => onPick(g.gid)}>
                   <span className="dot" />
                   <span className="gname">
-                    ID {g.gid} · {g.name}{g.partial && <small> ({t(lang, "partial")})</small>}
+                    ID {g.gid} · {lang === "id" ? g.nama || g.name : g.name}{g.partial && <small> ({t(lang, "partial")})</small>}
                   </span>
                   <span className="gst">{t(lang, `st_${g.status}` as Key)}</span>
                 </button>
                 {active === g.gid && g.violations.length > 0 && (
                   <div className="gdetail">
                     {g.violations.map((v, i) => (
-                      <p key={i}><b>{nameOf(v.element_id)}</b>: {v.message}<br />{t(lang, "fix", { fix: v.suggestion })}</p>
+                      <p key={i}>
+                        <b>{nameOf(v.element_id)}</b>: {lang === "id" ? v.pesan || v.message : v.message}<br />
+                        {t(lang, "fix", { fix: lang === "id" ? v.saran || v.suggestion : v.suggestion })}
+                      </p>
                     ))}
                   </div>
                 )}

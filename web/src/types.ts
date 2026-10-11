@@ -8,11 +8,14 @@ export interface Violation {
   measured: string | number | null;
   threshold: string | number | null;
   suggestion: string;
+  pesan: string; // message in Bahasa Indonesia
+  saran: string; // suggestion in Bahasa Indonesia
 }
 
 export interface GuidelineResult {
   gid: number;
   name: string;
+  nama: string; // Bahasa Indonesia
   category: string;
   status: Status;
   partial: boolean;

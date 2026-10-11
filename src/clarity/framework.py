@@ -34,6 +34,9 @@ class Violation:
     measured: Any = None    # what we found, e.g. 34 nodes
     threshold: Any = None   # the limit, e.g. 31
     suggestion: str = ""
+    # The same message and suggestion in Bahasa Indonesia (the web app's first language).
+    pesan: str = ""
+    saran: str = ""
 
 
 @dataclass(frozen=True)
@@ -58,6 +61,7 @@ class Guideline:
     applies: Callable[[Model], bool]
     check: Callable[[Model, Config], Outcome]
     partial: bool = False  # True when only the code part of a HYB guideline is implemented
+    nama: str = ""         # the guideline's name in Bahasa Indonesia
 
 
 @dataclass(frozen=True)
@@ -68,6 +72,7 @@ class CheckResult:
     status: Status
     violations: tuple[Violation, ...]
     partial: bool = False
+    nama: str = ""
 
 
 def config_for(config: Config, gid: int) -> Config:
@@ -84,5 +89,5 @@ def run_guideline(guideline: Guideline, model: Model, config: Config) -> CheckRe
     violations = tuple(sorted(outcome.violations, key=lambda v: (v.element_id, v.message)))
     return CheckResult(
         gid=guideline.gid, name=guideline.name, category=guideline.category,
-        status=outcome.status, violations=violations, partial=guideline.partial,
+        status=outcome.status, violations=violations, partial=guideline.partial, nama=guideline.nama,
     )

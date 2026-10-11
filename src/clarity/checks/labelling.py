@@ -32,6 +32,8 @@ def _id26_check(model: Model, config: Config) -> Outcome:
                 message=f"Label '{a.name}' has {words} words; it may carry details that belong in documentation.",
                 measured=words, threshold=max_words,
                 suggestion="Keep a short verb + object label (e.g. 'Discuss Amendment') and move the details into the activity's documentation.",
+                pesan=f"Label '{a.name}' terdiri dari {words} kata; mungkin memuat detail yang sebaiknya ada di documentation.",
+                saran="Pakai label singkat kata kerja + objek (mis. 'Diskusikan Amandemen') dan pindahkan detailnya ke documentation aktivitas.",
             ))
     ratio = len(model.text_annotations) / len(model.activities)
     if ratio > max_ratio:
@@ -40,6 +42,8 @@ def _id26_check(model: Model, config: Config) -> Outcome:
             message=f"{len(model.text_annotations)} text annotations for {len(model.activities)} activities: details may belong in documentation.",
             measured=f"{ratio:.0%}", threshold=f"{max_ratio:.0%}",
             suggestion="Move notes that describe one activity into that activity's documentation.",
+            pesan=f"{len(model.text_annotations)} text annotation untuk {len(model.activities)} aktivitas: detailnya mungkin sebaiknya ada di documentation.",
+            saran="Pindahkan catatan yang menjelaskan satu aktivitas ke documentation aktivitas itu.",
         ))
     # Code finds candidates only; whether a detail is "minor" needs a person (or AI, Phase 5).
     return Outcome.from_violations(candidates, status_if_any=Status.NEEDS_REVIEW)
@@ -92,6 +96,13 @@ def _label_problems(label: str, config: Config) -> list[tuple[str, str]]:
     return problems
 
 
+REASON_ID = {
+    "conjunction: the label may describe two activities": "kata sambung: label mungkin menggambarkan dua aktivitas",
+    "element type word: the shape already shows the type": "kata jenis elemen: bentuknya sudah menunjukkan jenisnya",
+    "abbreviation: readers may not know it": "singkatan: pembaca mungkin tidak mengetahuinya",
+}
+
+
 def _id27_check(model: Model, config: Config) -> Outcome:
     violations = []
     for e in _labelled_targets(model, config):
@@ -101,6 +112,8 @@ def _id27_check(model: Model, config: Config) -> Outcome:
                 message=f"Label '{e.name}' contains '{word}' ({reason}).",
                 measured=word, threshold="no conjunctions, type words or abbreviations",
                 suggestion="Use a short verb + object label, e.g. 'Verifikasi Dokumen'. Write abbreviations in full; split two actions into two activities.",
+                pesan=f"Label '{e.name}' mengandung '{word}' ({REASON_ID[reason]}).",
+                saran="Pakai label singkat kata kerja + objek, mis. 'Verifikasi Dokumen'. Tulis singkatan secara lengkap; pecah dua tindakan menjadi dua aktivitas.",
             ))
     return Outcome.from_violations(violations)
 
@@ -120,6 +133,8 @@ def _id30_check(model: Model, config: Config) -> Outcome:
                 element_id=a.id, message="Activity has no label.",
                 measured="no label", threshold="a verb + object label",
                 suggestion="Give the activity a verb + object label, e.g. 'Periksa Dokumen'.",
+                pesan="Aktivitas tidak punya label.",
+                saran="Beri aktivitas label kata kerja + objek, mis. 'Periksa Dokumen'.",
             ))
         elif a.type != "callActivity":  # call activities may reuse the called process's name
             by_label.setdefault(_norm(a.name), []).append(a)
@@ -131,6 +146,8 @@ def _id30_check(model: Model, config: Config) -> Outcome:
                     message=f"Label '{a.name}' is used by {len(same)} activities.",
                     measured=len(same), threshold=1,
                     suggestion="Make each label unique, or reuse the steps through one call activity.",
+                    pesan=f"Label '{a.name}' dipakai oleh {len(same)} aktivitas.",
+                    saran="Buat setiap label unik, atau pakai ulang langkahnya lewat satu call activity.",
                 )
                 for a in same
             ]
@@ -170,6 +187,8 @@ def _id32_check(model: Model, config: Config) -> Outcome:
                     message=f"One of {len(events)} {word} events has no label.",
                     measured="no label", threshold=f"a label on each of the {len(events)} {word} events",
                     suggestion=f"Name the state this {word} event stands for, e.g. 'Klaim ditolak'.",
+                    pesan=f"Salah satu dari {len(events)} {word} event tidak punya label.",
+                    saran=f"Namai status yang diwakili {word} event ini, mis. 'Klaim ditolak'.",
                 ))
             elif counts[_norm(e.name)] > 1:
                 violations.append(Violation(
@@ -177,6 +196,8 @@ def _id32_check(model: Model, config: Config) -> Outcome:
                     message=f"{counts[_norm(e.name)]} {word} events share the label '{e.name}'.",
                     measured=e.name, threshold="a different label for each",
                     suggestion=f"Give each {word} event a label that tells the states apart, or merge them if they are the same.",
+                    pesan=f"{counts[_norm(e.name)]} {word} event memakai label yang sama '{e.name}'.",
+                    saran=f"Beri setiap {word} event label yang membedakan statusnya, atau gabungkan jika memang sama.",
                 ))
     return Outcome.from_violations(violations)
 
@@ -201,6 +222,8 @@ def _id34_check(model: Model, config: Config) -> Outcome:
                 message=f"XOR split '{g.name or g.id}' is not labelled as a question.",
                 measured=g.name or "no label", threshold="label ending with '?'",
                 suggestion="Label the split with the question it decides, e.g. 'Dokumen lengkap?'.",
+                pesan=f"Percabangan XOR '{g.name or g.id}' tidak diberi label pertanyaan.",
+                saran="Beri label berupa pertanyaan yang diputuskan, mis. 'Dokumen lengkap?'.",
             ))
         if is_xor and model.is_join(g.id) and g.name:
             violations.append(Violation(
@@ -208,6 +231,8 @@ def _id34_check(model: Model, config: Config) -> Outcome:
                 message=f"XOR join is labelled '{g.name}'.",
                 measured=g.name, threshold="no label on joins",
                 suggestion="Remove the label: a join only merges paths and decides nothing.",
+                pesan=f"XOR join diberi label '{g.name}'.",
+                saran="Hapus labelnya: join hanya menggabungkan jalur dan tidak memutuskan apa pun.",
             ))
         if split and g.type in ("exclusiveGateway", "inclusiveGateway"):
             for f in model.outgoing(g.id):
@@ -217,14 +242,16 @@ def _id34_check(model: Model, config: Config) -> Outcome:
                         message=f"Branch leaving '{g.name or g.id}' has no label.",
                         measured="no label", threshold="every non-default branch labelled",
                         suggestion="Label the branch with the answer, e.g. 'Ya' / 'Tidak'.",
+                        pesan=f"Cabang dari '{g.name or g.id}' tidak punya label.",
+                        saran="Beri label jawaban pada cabang, mis. 'Ya' / 'Tidak'.",
                     ))
     return Outcome.from_violations(violations)
 
 
 GUIDELINES = [
-    Guideline(26, "Document minor details", CATEGORY, _id26_applies, _id26_check, partial=True),
-    Guideline(27, "Use a labeling convention", CATEGORY, _id27_applies, _id27_check, partial=True),
-    Guideline(30, "Labelling activities", CATEGORY, _id30_applies, _id30_check, partial=True),
-    Guideline(32, "Labelling start and end events", CATEGORY, _id32_applies, _id32_check),
-    Guideline(34, "Labelling XOR gateways", CATEGORY, _id34_applies, _id34_check),
+    Guideline(26, "Document minor details", CATEGORY, _id26_applies, _id26_check, partial=True, nama="Dokumentasikan detail kecil"),
+    Guideline(27, "Use a labeling convention", CATEGORY, _id27_applies, _id27_check, partial=True, nama="Gunakan konvensi pelabelan"),
+    Guideline(30, "Labelling activities", CATEGORY, _id30_applies, _id30_check, partial=True, nama="Pelabelan aktivitas"),
+    Guideline(32, "Labelling start and end events", CATEGORY, _id32_applies, _id32_check, nama="Pelabelan start dan end event"),
+    Guideline(34, "Labelling XOR gateways", CATEGORY, _id34_applies, _id34_check, nama="Pelabelan gateway XOR"),
 ]

@@ -1,0 +1,22 @@
+Prosedur Pengadaan Barang Kantor
+
+Nomor SOP: 014/SOP/PGD/2026
+Tanggal berlaku: 1 Juli 2026
+Pemilik proses: Bagian Pengadaan
+
+Tujuan: Prosedur ini mengatur cara unit kerja meminta barang kantor sampai barang diterima, dibayar, dan dicatat.
+
+Uraian prosedur:
+1. Pemohon mengisi formulir permintaan barang di sistem e-Procurement dan mengirimkannya kepada Kepala Unit.
+2. Kepala Unit menilai apakah permintaan sesuai dengan anggaran unit. Penilaian dilakukan paling lambat 3 hari kerja setelah formulir diterima.
+3. Jika tidak sesuai anggaran, Kepala Unit menolak permintaan dan memberi tahu Pemohon melalui sistem. Jika sesuai, Kepala Unit meneruskan permintaan kepada Bagian Pengadaan.
+4. Bagian Pengadaan meminta penawaran harga kepada paling sedikit tiga pemasok.
+5. Jika penawaran yang masuk kurang dari tiga, Bagian Pengadaan mengulangi permintaan penawaran kepada pemasok lain.
+6. Bagian Pengadaan membandingkan semua penawaran dan memilih pemasok dengan harga dan kualitas terbaik.
+7. Jika nilai pengadaan lebih dari Rp 50.000.000, Direktur Keuangan harus menyetujui pemasok yang dipilih.
+8. Surat Pesanan dikirim kepada pemasok terpilih.
+9. Pemasok mengirim barang paling lambat 14 hari kerja setelah menerima Surat Pesanan. Jika barang terlambat, Bagian Pengadaan mengirim surat teguran kepada pemasok.
+10. Bagian Gudang memeriksa jumlah dan kondisi barang yang diterima.
+11. Bagian Keuangan membayar tagihan pemasok dan, pada saat yang sama, Bagian Gudang mencatat barang ke dalam sistem inventaris.
+12. Setelah kedua kegiatan selesai, Bagian Pengadaan memberi tahu Pemohon bahwa barang siap diambil.
+13. Seluruh dokumen pengadaan diarsipkan.

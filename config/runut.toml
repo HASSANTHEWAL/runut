@@ -21,8 +21,15 @@ deadline_patterns = [
   "no\\s+later\\s+than",
   "at\\s+the\\s+latest",
 ]
-# A decision whose question has one of these words is a path for lateness.
-late_words = ["terlambat", "lambat", "lewat", "kedaluwarsa", "late", "overdue", "deadline", "expired"]
+# A decision whose question has one of these (whole words or phrases) is a
+# decision about time. It handles a deadline only when it belongs to that
+# deadline: it cites the deadline's sentence, or comes right after a task
+# that cites it. ("lewat" alone is left out: it also means "via".)
+late_words = [
+  "terlambat", "lambat", "tepat waktu", "batas waktu", "lewat batas", "melewati batas",
+  "kedaluwarsa", "tenggat",
+  "late", "on time", "in time", "overdue", "deadline", "expired",
+]
 
 [repair]
 # A branch label that means "otherwise". Only when exactly one branch of a

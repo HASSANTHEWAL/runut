@@ -136,3 +136,82 @@ def test_rules_do_not_change_the_ai_schema():
     # so every cached answer keeps its key.
     text = str(RunutDraft.model_json_schema())
     assert "origin" not in text and "actor_inferred" not in text and "'rule'" not in text
+
+
+# ---- deadline rule: the decision about time must belong to THAT deadline ----
+
+PENGADAAN = split_sentences(load_sop(SOP_DIR / "pengadaan-barang.txt"))
+
+
+def pengadaan(*, after_send="G_Terlambat", late_cites=("K16",), budget_cites=("K6", "K7", "K8", "K9")):
+    """K6/K7: Kepala Unit assesses within 3 working days; K15/K16: supplier delivers
+    within 14 working days, and a late delivery gets a warning letter."""
+    return RunutDraft(
+        actors=["Kepala Unit", "Pemasok", "Bagian Pengadaan"],
+        tasks=[Task(id="T_Nilai", name="Menilai Permintaan", actor="Kepala Unit", source_sentences=["K6", "K7"]),
+               Task(id="T_Kirim", name="Mengirim Barang", actor="Pemasok", source_sentences=["K15"]),
+               Task(id="T_Tegur", name="Mengirim Surat Teguran", actor="Bagian Pengadaan", source_sentences=["K16"]),
+               Task(id="T_Arsip", name="Mengarsipkan Dokumen", actor="Bagian Pengadaan", source_sentences=["K20"])],
+        gateways=[Gateway(id="G_Anggaran", kind="exclusive", question="Sesuai anggaran?",
+                          source_sentences=list(budget_cites)),
+                  Gateway(id="G_Terlambat", kind="exclusive", question="Apakah barang terlambat?",
+                          source_sentences=list(late_cites))],
+        events=[Event(id="S", kind="start", name="Permintaan dibuat", source_sentences=["K5"]),
+                Event(id="E_Tolak", kind="end", name="Permintaan ditolak", source_sentences=["K8"]),
+                Event(id="E", kind="end", name="Dokumen diarsipkan", source_sentences=["K20"])],
+        flows=[Flow(source="S", target="T_Nilai", label="", is_default=False),
+               Flow(source="T_Nilai", target="G_Anggaran", label="", is_default=False),
+               Flow(source="G_Anggaran", target="E_Tolak", label="Tidak", is_default=False),
+               Flow(source="G_Anggaran", target="T_Kirim", label="Ya", is_default=True),
+               Flow(source="T_Kirim", target=after_send, label="", is_default=False),
+               Flow(source="G_Terlambat", target="T_Tegur", label="Ya", is_default=False),
+               Flow(source="G_Terlambat", target="T_Arsip", label="Tidak", is_default=True),
+               Flow(source="T_Tegur", target="T_Arsip", label="", is_default=False),
+               Flow(source="T_Arsip", target="E", label="", is_default=False)],
+        gaps=[],
+    )
+
+
+def late_sources(draft):
+    return [g.source_sentences for g in draft.gaps if g.rule == "deadline_without_late_path"]
+
+
+def test_a_late_decision_about_k15_does_not_cover_the_k7_deadline():
+    # Real run: "Apakah barang terlambat?" (about the delivery) used to mark every
+    # deadline as handled, and G_Anggaran citing K7 but asking about the budget did too.
+    assert late_sources(apply_gap_rules(pengadaan(), PENGADAAN)) == [["K7"]]
+
+
+def test_a_late_decision_right_after_the_task_covers_its_deadline():
+    # "Apakah barang terlambat?" comes right after T_Kirim, which cites K15: handled.
+    assert ["K15"] not in late_sources(apply_gap_rules(pengadaan(), PENGADAAN))
+
+
+def test_a_late_decision_that_cites_the_deadline_covers_it_wherever_it_is():
+    d = pengadaan(late_cites=("K15", "K16"))
+    d = d.model_copy(update={"flows": [f.model_copy(update={"target": "T_Arsip"}) if f.source == "T_Kirim" else f
+                                       for f in d.flows]})
+    assert late_sources(apply_gap_rules(d, PENGADAAN)) == [["K7"]]
+
+
+def test_a_late_decision_elsewhere_does_not_cover_k15():
+    # The time decision neither cites K15 nor follows the task that cites it.
+    d = pengadaan(after_send="T_Arsip")
+    assert late_sources(apply_gap_rules(d, PENGADAAN)) == [["K7"], ["K15"]]
+
+
+def test_time_words_match_whole_words_only():
+    s = [Sentence("K1", "The clerk files the form within 5 days."), Sentence("K2", "The clerk checks the template.")]
+    d = RunutDraft(
+        actors=["Clerk"],
+        tasks=[Task(id="T1", name="File Form", actor="Clerk", source_sentences=["K1"])],
+        gateways=[Gateway(id="G", kind="exclusive", question="Template related?", source_sentences=["K1", "K2"])],
+        events=[Event(id="S", kind="start", name="Start", source_sentences=["K1"]),
+                Event(id="E", kind="end", name="End", source_sentences=["K2"])],
+        flows=[Flow(source="S", target="T1", label="", is_default=False),
+               Flow(source="T1", target="G", label="", is_default=False),
+               Flow(source="G", target="E", label="Yes", is_default=True)],
+        gaps=[],
+    )
+    # "Template related?" contains "late" inside other words: not a decision about time.
+    assert late_sources(apply_gap_rules(d, s)) == [["K1"]]

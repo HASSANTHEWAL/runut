@@ -37,7 +37,8 @@ def apply_gap_rules(draft: RunutDraft, sentences: list[Sentence], rules: dict | 
     rules = rules or load_rules()
     check_verbs = {w.casefold() for w in rules["check_verbs"]}
     deadlines = [re.compile(p, re.IGNORECASE) for p in rules["deadline_patterns"]]
-    late_words = [w.casefold() for w in rules["late_words"]]
+    # Whole words only: "late" must not match "template", nor "lambat" match "melambatkan".
+    time_words = re.compile(r"\b(" + "|".join(re.escape(w) for w in rules["late_words"]) + r")\b", re.IGNORECASE)
     text = {s.id: s.text for s in sentences}
 
     gateways = {g.id: g for g in draft.gateways}
@@ -69,13 +70,18 @@ def apply_gap_rules(draft: RunutDraft, sentences: list[Sentence], rules: dict | 
                 f'Apa yang terjadi jika pemeriksaan gagal? Langkah "{t.name}" tidak diikuti keputusan.',
                 list(t.source_sentences))
 
-    # 2. A deadline needs a path for being late.
+    # 2. A deadline needs a path for being late: a decision ABOUT TIME that belongs to
+    #    THIS deadline, because it cites the sentence or comes right after a task citing it.
+    #    (A late decision about another deadline, or a decision on this sentence that asks
+    #    something else, does not count.)
+    time_decisions = [g for g in decisions if time_words.search(g.question)]
     for s in sentences:
         match = next((m for p in deadlines if (m := p.search(s.text))), None)
         if not match:
             continue
-        handled = any(s.id in g.source_sentences or any(w in g.question.casefold() for w in late_words)
-                      for g in decisions)
+        citing_tasks = {t.id for t in draft.tasks if s.id in t.source_sentences}
+        right_after = {target for t in citing_tasks for target in outgoing.get(t, [])}
+        handled = any(s.id in g.source_sentences or g.id in right_after for g in time_decisions)
         if not handled:
             phrase = _phrase_around(s.text, match)
             add("deadline_without_late_path",

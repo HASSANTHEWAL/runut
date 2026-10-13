@@ -1,6 +1,6 @@
 """Ask an AI to read the SOP: Claude or Gemini, with a local answer cache.
 
-RUNUT_PROVIDER picks the provider (anthropic or gemini; default anthropic),
+RUNUT_PROVIDER picks the provider (anthropic, gemini or claude-code; default anthropic),
 RUNUT_MODEL the model (default per provider). Both providers answer in the
 same Pydantic schema, and the same checks run on every answer afterwards.
 
@@ -28,8 +28,7 @@ from runut.sop import Sentence
 
 __all__ = ["RunutError", "Settings", "settings_from_env", "cache_key", "generate_draft"]
 
-DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5", "gemini": "gemini-3.6-flash"}
-MODEL_PREFIX = {"anthropic": "claude-", "gemini": "gemini-"}
+DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5", "gemini": "gemini-3.6-flash", "claude-code": "sonnet"}
 DEFAULT_PROVIDER = "anthropic"
 DEFAULT_EFFORT = "high"
 DEFAULT_TIMEOUT = 90  # seconds: a stuck call stops with a message instead of hanging
@@ -64,7 +63,7 @@ Model only what the SOP says:
 
 @dataclass(frozen=True)
 class Settings:
-    provider: str  # "anthropic" | "gemini"
+    provider: str  # "anthropic" | "gemini" | "claude-code"
     model: str
     effort: str    # Claude only
     timeout: float = 90.0  # seconds for one AI call (RUNUT_TIMEOUT)
@@ -73,9 +72,9 @@ class Settings:
 def settings_from_env() -> Settings:
     provider = (os.environ.get("RUNUT_PROVIDER") or DEFAULT_PROVIDER).strip().lower()
     if provider not in DEFAULT_MODELS:
-        raise RunutError(f"RUNUT_PROVIDER must be 'anthropic' or 'gemini', not '{provider}'.")
+        raise RunutError(f"RUNUT_PROVIDER must be 'anthropic', 'gemini' or 'claude-code', not '{provider}'.")
     model = os.environ.get("RUNUT_MODEL") or DEFAULT_MODELS[provider]
-    if not model.startswith(MODEL_PREFIX[provider]):
+    if not _model_fits(provider, model):
         raise RunutError(f"RUNUT_MODEL '{model}' is not a {provider} model; check RUNUT_PROVIDER and RUNUT_MODEL.")
     try:
         timeout = float(os.environ.get("RUNUT_TIMEOUT") or DEFAULT_TIMEOUT)
@@ -83,6 +82,14 @@ def settings_from_env() -> Settings:
         raise RunutError("RUNUT_TIMEOUT must be a number of seconds, e.g. 90.") from None
     return Settings(provider=provider, model=model,
                     effort=os.environ.get("RUNUT_EFFORT") or DEFAULT_EFFORT, timeout=timeout)
+
+
+def _model_fits(provider: str, model: str) -> bool:
+    if provider == "claude-code":
+        from runut.claude_code import is_model
+
+        return is_model(model)  # an alias (sonnet, opus, haiku) or a full claude-... id
+    return model.startswith({"anthropic": "claude-", "gemini": "gemini-"}[provider])
 
 
 def build_prompt(sentences: list[Sentence]) -> str:
@@ -120,7 +127,13 @@ def generate_draft(
         return RunutDraft.model_validate(saved["answer"]), True
 
     prompt = build_prompt(sentences)
-    if settings.provider == "gemini":
+    if settings.provider == "claude-code":
+        from runut import claude_code
+
+        answer = claude_code.ask(client or claude_code.make_client(timeout=settings.timeout),
+                                 system=SYSTEM_PROMPT, prompt=prompt, model=settings.model,
+                                 timeout=settings.timeout)
+    elif settings.provider == "gemini":
         from runut import gemini
 
         answer = gemini.ask(client or gemini.make_client(timeout=settings.timeout), system=SYSTEM_PROMPT,

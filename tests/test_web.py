@@ -353,3 +353,19 @@ def test_a_failed_regeneration_does_not_store_the_answer(env):
     assert wait_for(c, r.json()["job_id"])["state"] == "error"
     status = c.get(f"/api/analyses/{aid}").json()
     assert status["answers"] == [] and all(g["answered_by"] is None for g in status["gaps"])
+
+
+def test_each_answer_remembers_what_it_changed(env):
+    # The chat in the Celah tab replies per answer: its new elements and its
+    # own Clarity score before -> after, also after later answers.
+    c, result = analysed(env, k13_questions(), k13_answered_model())
+    aid = result["analysis_id"]
+    q = wait_for(c, c.post(f"/api/analyses/{aid}/questions", headers=GUARD).json()["job_id"])["result"]["questions"][0]
+    r = c.post(f"/api/analyses/{aid}/answers", headers=GUARD, json={
+        "gap_id": q["gap_id"], "question": q["question"], "answer": q["options"][0], "choice": "option", "by": "Dayyan"})
+    new = wait_for(c, r.json()["job_id"])["result"]
+    (a,) = new["answers"]
+    assert a["score_before"] == result["clarity"]["score"]["rounded"]
+    assert a["score_after"] == new["clarity"]["score"]["rounded"]
+    assert {"id": "T_PilihLain", "name": "Memilih Pemasok Lain", "kind": "task"} in a["elements"]
+    assert all("J1" in new["elements"][e["id"]]["sources"] for e in a["elements"])

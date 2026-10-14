@@ -61,6 +61,9 @@ export interface UserAnswer {
   choice: "option" | "other";
   by: string;
   at: string; // ISO time, UTC
+  score_before?: number | null; // Clarity score before this answer
+  score_after?: number | null;  // ... and after the model was rebuilt with it
+  elements?: { id: string; name: string; kind: string }[]; // elements citing this J-id then
 }
 
 export interface GapQuestion {

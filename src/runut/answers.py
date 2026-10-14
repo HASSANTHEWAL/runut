@@ -27,13 +27,19 @@ class UserAnswer:
     choice: str                # "option" (one of the AI's options) | "other" ("Lainnya", typed)
     by: str                    # who answered
     at: datetime               # when (UTC)
+    # Filled in once the model is rebuilt with this answer:
+    score_before: int | None = None   # Clarity score before this answer
+    score_after: int | None = None    # ... and after it
+    elements: tuple[dict, ...] = ()   # elements citing this J-id then: {id, name, kind}
 
     def to_dict(self) -> dict:
         return {"id": self.id, "gap_id": self.gap_id, "gap_sources": list(self.gap_sources),
                 "gap_origin": self.gap_origin, "gap_rule": self.gap_rule,
                 "gap_description": self.gap_description, "question": self.question,
                 "answer": self.answer, "choice": self.choice, "by": self.by,
-                "at": self.at.isoformat(timespec="seconds")}
+                "at": self.at.isoformat(timespec="seconds"),
+                "score_before": self.score_before, "score_after": self.score_after,
+                "elements": [dict(e) for e in self.elements]}
 
 
 def next_answer_id(answers: list[UserAnswer] | tuple[UserAnswer, ...]) -> str:

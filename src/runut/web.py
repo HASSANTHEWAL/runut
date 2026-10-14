@@ -21,6 +21,7 @@ Safety:
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 import os
 import threading
@@ -152,10 +153,10 @@ def _elements(draft: RunutDraft, added: frozenset[str] = frozenset()) -> dict:
 
 
 def _result(r: PipelineResult, filename: str, settings: Settings, analysis_id: str,
-            score_previous: int | None = None) -> dict:
+            score_previous: int | None = None, answers: list[UserAnswer] | None = None) -> dict:
     return {
         "analysis_id": analysis_id, "score_previous": score_previous,
-        "answers": [a.to_dict() for a in r.answers],
+        "answers": [a.to_dict() for a in (r.answers if answers is None else answers)],
         "kind": "sop", "filename": filename, "process_name": r.process_name, "used": r.used,
         "provider": settings.provider, "model": settings.model,
         "sentences": [{"id": s.id, "text": s.text} for s in r.sentences],
@@ -371,10 +372,18 @@ def create_app(
                           cache_dir=cache_dir, client=client, on_step=job.on_step,
                           answers=[*analysis.answers, new])
             # Stored only now: an answer whose regeneration failed is not kept.
-            result = _result(r, analysis.filename, settings, analysis_id=analysis.id,
-                             score_previous=analysis.result["clarity"]["score"]["rounded"])
+            before = analysis.result["clarity"]["score"]["rounded"]
+            d = r.draft
+            citing = [{"id": x.id, "name": name, "kind": kind}
+                      for kind, items in (("task", d.tasks), ("gateway", d.gateways), ("event", d.events))
+                      for x in items if new.id in x.source_sentences
+                      for name in [getattr(x, "name", None) or getattr(x, "question", None) or x.id]]
+            done = dataclasses.replace(new, score_before=before, score_after=r.report.score.rounded,
+                                       elements=tuple(citing))
+            result = _result(r, analysis.filename, settings, analysis_id=analysis.id, score_previous=before,
+                             answers=[*analysis.answers, done])
             with lock:
-                analysis.answers.append(new)
+                analysis.answers.append(done)
                 analysis.draft, analysis.result = r.draft, result
             job.result, job.state = result, "done"
 

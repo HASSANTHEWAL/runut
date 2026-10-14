@@ -259,3 +259,9 @@ h1 { font-size: 46px; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 18
 .linkbtn.small { font-size: 13px; justify-self: start; font-weight: 500; }
 .rest { margin-top: 18px; }
 .rest summary { cursor: pointer; font-weight: 600; font-size: 15px; color: var(--muted); }
+
+/* Diagram: fit button over the canvas */
+.canvas-wrap { position: relative; }
+.canvas-wrap .fit { position: absolute; top: 10px; right: 10px; background: #fff; border: 1px solid var(--line-strong); border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--teal); }
+.canvas-wrap .fit:hover { border-color: var(--teal); }
+.zoom-hint { margin: 8px 0 0; font-size: 13px; }

@@ -12,34 +12,50 @@ interface Props {
   addedIds: string[];
   reviews: Record<string, Review>;
   onSelect: (id: string | null) => void;
+  fitLabel: string; // "Pas ke layar"
 }
 
 // Elements a consultant can click: flow nodes, not pools, lanes or arrows.
 const CLICKABLE = /Task$|task$|Gateway$|Event$|SubProcess$|CallActivity$/;
 const MARKERS = ["m-selected", "m-accepted", "m-rejected", "m-violated", "m-needs_review", "m-respected", "m-gap-hit", "m-added"];
 
-export function Diagram({ xml, selected, highlight, gapIds, addedIds, reviews, onSelect }: Props) {
+export function Diagram({ xml, selected, highlight, gapIds, addedIds, reviews, onSelect, fitLabel }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<NavigatedViewer | null>(null);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
   const imported = useRef(0); // bumps after each import, so markers are re-applied
 
+  // Fit the whole diagram into the box.
+  const fit = () => viewer.current?.get<any>("canvas").zoom("fit-viewport", "auto");
+
   useEffect(() => {
     const v = new NavigatedViewer({ container: host.current! });
     viewer.current = v;
+    // If the box had no size when the diagram was first drawn (e.g. while the
+    // screen was switching), the zoom came out invalid and nothing showed.
+    // Re-fit as soon as the box has a real size and the zoom is not usable.
+    const watch = new ResizeObserver(() => {
+      const box = host.current?.getBoundingClientRect();
+      if (!box || box.width === 0 || box.height === 0 || imported.current === 0) return;
+      const { scale } = v.get<any>("canvas").viewbox();
+      if (!Number.isFinite(scale) || scale <= 0) fit();
+    });
+    watch.observe(host.current!);
     v.get<any>("eventBus").on("element.click", (e: any) => {
       const type: string = e.element?.businessObject?.$type ?? "";
       onSelectRef.current(CLICKABLE.test(type) ? e.element.id : null);
     });
-    return () => v.destroy();
+    return () => { watch.disconnect(); v.destroy(); };
   }, []);
 
   useEffect(() => {
     const v = viewer.current;
     if (!v) return;
     const canvas = v.get<any>("canvas");
-    const keep = imported.current > 0 ? canvas.viewbox() : null;
+    const before = imported.current > 0 ? canvas.viewbox() : null;
+    // Keep the user's zoom after an edit, but only a usable one.
+    const keep = before && Number.isFinite(before.scale) && before.scale > 0 ? before : null;
     v.importXML(xml).then(() => {
       if (keep) canvas.viewbox(keep);
       else canvas.zoom("fit-viewport", "auto");
@@ -74,5 +90,10 @@ export function Diagram({ xml, selected, highlight, gapIds, addedIds, reviews, o
 
   useEffect(paint, [selected, highlight, gapIds, addedIds, reviews]);
 
-  return <div className="canvas" ref={host} />;
+  return (
+    <div className="canvas-wrap">
+      <div className="canvas" ref={host} />
+      <button className="fit" onClick={fit} title={fitLabel}>{fitLabel}</button>
+    </div>
+  );
 }

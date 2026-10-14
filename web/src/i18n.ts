@@ -66,6 +66,8 @@ const id = {
   // Workspace
   model: "Model proses: {name}",
   clickHint: "Klik elemen untuk melihat buktinya",
+  fit: "Pas ke layar",
+  zoomHint: "Gulir untuk memperbesar, seret untuk menggeser.",
   legendSop: "Dari SOP",
   legendGap: "Potensi celah",
   legendAccepted: "Diterima",
@@ -242,6 +244,8 @@ const en: Record<Key, string> = {
   tryAgain: "Try again",
   model: "Process model: {name}",
   clickHint: "Click an element to see its evidence",
+  fit: "Fit to screen",
+  zoomHint: "Scroll to zoom, drag to move.",
   legendSop: "From the SOP",
   legendGap: "Possible gap",
   legendAccepted: "Accepted",

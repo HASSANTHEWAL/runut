@@ -46,7 +46,23 @@ export function GapsPanel({ lang, result, active, onPick, onResult }: Props) {
   );
   const { items, rest } = useMemo(() => buildThread(result, asked), [result, asked]);
   const ask = items.find((i): i is Extract<ThreadItem, { kind: "ask" }> => i.kind === "ask");
-  const busy = job !== null;
+  // Busy from the click itself, not only from the first poll a second later:
+  // otherwise a quick second click started a second job (and showed "Masih ada
+  // analisis yang berjalan"). The ref also stops two clicks in the same instant.
+  const [starting, setStarting] = useState(false);
+  const inFlight = useRef(false);
+  const busy = job !== null || starting;
+  const begin = () => {
+    if (inFlight.current) return false;
+    inFlight.current = true;
+    setStarting(true);
+    return true;
+  };
+  const finish = () => {
+    inFlight.current = false;
+    setStarting(false);
+    setJob(null);
+  };
   const nextId = `J${result.answers.length + 1}`;
   const seconds = job ? Math.round((Date.now() - job.started) / 1000) : 0;
   const when = (iso: string) =>
@@ -61,7 +77,7 @@ export function GapsPanel({ lang, result, active, onPick, onResult }: Props) {
   useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [items.length, busy]);
 
   async function makeQuestions() {
-    if (!result.analysis_id) return;
+    if (!result.analysis_id || !begin()) return;
     setError(null);
     try {
       const { job_id } = await api.questions(result.analysis_id);
@@ -74,14 +90,14 @@ export function GapsPanel({ lang, result, active, onPick, onResult }: Props) {
     } catch (e) {
       setError(t(lang, "questionsFailed", { error: (e as Error).message }));
     } finally {
-      setJob(null);
+      finish();
     }
   }
 
   async function send() {
     if (!result.analysis_id || !ask || choice === null) return;
     const answer = choice === "other" ? other.trim() : ask.options[choice];
-    if (!answer) return;
+    if (!answer || !begin()) return;
     setError(null);
     saveName(by.trim());
     try {
@@ -95,7 +111,7 @@ export function GapsPanel({ lang, result, active, onPick, onResult }: Props) {
     } catch (e) {
       setError(t(lang, "answerFailed", { error: (e as Error).message }));
     } finally {
-      setJob(null);
+      finish();
     }
   }
 

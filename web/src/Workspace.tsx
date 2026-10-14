@@ -59,7 +59,8 @@ export function Workspace({ lang, result, reviews, setReview, onResult }: Props)
             <span className="hint">{t(lang, "clickHint")}</span>
           </div>
           <Diagram xml={xml} selected={selected} highlight={highlight} gapIds={gapIds} addedIds={addedIds}
-            reviews={reviews} onSelect={select} />
+            reviews={reviews} onSelect={select} fitLabel={t(lang, "fit")} />
+          <p className="note zoom-hint">{t(lang, "zoomHint")}</p>
           <div className="legend">
             <span><i />{t(lang, "legendSop")}</span>
             {addedIds.length > 0 && <span><i className="add" />{t(lang, "legendAdded")}</span>}

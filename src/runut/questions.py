@@ -9,6 +9,7 @@ AI makes up.
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 from pydantic import BaseModel, Field
@@ -30,7 +31,7 @@ or recommend any option, and do not add an "other" option: the app adds its own.
 
 
 class GapQuestion(BaseModel):
-    gap_id: str = Field(description="The gap's id, exactly as given (C1, C2, ...).")
+    gap_id: str = Field(description="The gap's id, exactly as given (e.g. C3f9a2b).")
     question: str = Field(description="One short question in the SOP's language.")
     options: list[str] = Field(description="2 or 3 short, distinct answer options. No 'other' option.")
 
@@ -39,9 +40,23 @@ class GapQuestions(BaseModel):
     questions: list[GapQuestion]
 
 
+def gap_id(g: Gap) -> str:
+    """A stable id from what the gap is, not where it is in the list: after the
+    model is regenerated the list changes, and an answer must never land on
+    another gap. The same gap keeps its id; a reworded gap is a new gap."""
+    text = "|".join([g.origin, g.rule or "", ",".join(g.source_sentences), g.description])
+    return "C" + hashlib.sha256(text.encode()).hexdigest()[:6]
+
+
 def gap_ids(gaps: list[Gap]) -> list[tuple[str, Gap]]:
-    """Every gap gets an id by its place in the list: C1, C2, ..."""
-    return [(f"C{i}", g) for i, g in enumerate(gaps, 1)]
+    out, seen = [], set()
+    for g in gaps:
+        gid = gap_id(g)
+        while gid in seen:  # the same gap twice in one list
+            gid += "x"
+        seen.add(gid)
+        out.append((gid, g))
+    return out
 
 
 def _prompt(gaps: list[tuple[str, Gap]], sentences: list[Sentence]) -> str:

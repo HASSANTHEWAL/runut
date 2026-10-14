@@ -68,30 +68,34 @@ def answered_model():
 
 # ---- questions ------------------------------------------------------------
 
-def test_open_gaps_get_ids_in_order(tmp_path):
+def test_gap_ids_come_from_the_gap_not_its_place(tmp_path):
     r = first_run(tmp_path)
     ids = [gid for gid, _ in gap_ids(r.draft.gaps)]
-    assert ids == [f"C{i}" for i in range(1, len(r.draft.gaps) + 1)]
-    assert k13_gap_id(r) == "C2"
+    assert len(set(ids)) == len(ids) and all(i.startswith("C") for i in ids)
+    # The same gap keeps its id when the list around it changes (after a regeneration).
+    k13 = k13_gap_id(r)
+    shorter = [g for g in r.draft.gaps if g.source_sentences != ["K8"]]
+    assert dict((g.source_sentences[0], gid) for gid, g in gap_ids(shorter))["K13"] == k13
 
 
 def test_questions_come_from_the_same_provider_and_are_validated(tmp_path):
     r = first_run(tmp_path)
+    k13 = k13_gap_id(r)
     runner = QueueRunner({"questions": [
-        {"gap_id": "C2", "question": "Apa yang terjadi jika Direktur Keuangan tidak menyetujui pemasok?",
+        {"gap_id": k13, "question": "Apa yang terjadi jika Direktur Keuangan tidak menyetujui pemasok?",
          "options": ["Bagian Pengadaan memilih pemasok lain", "Pengadaan dibatalkan", "Lainnya",
                      "Bagian Pengadaan memilih pemasok lain", "Diajukan ke Direktur Utama"]},
         {"gap_id": "C99", "question": "Tidak ada?", "options": ["a", "b"]},
     ]})
     questions = ask_gap_questions(r.draft.gaps, r.sentences, settings=CC, cache_dir=tmp_path, client=runner)
-    assert [q.gap_id for q in questions] == ["C2"]  # unknown gap ids are dropped
+    assert [q.gap_id for q in questions] == [k13]  # unknown gap ids are dropped
     q = questions[0]
     # "Lainnya" is ours (with a text box), duplicates go, at most 3 options.
     assert q.options == ["Bagian Pengadaan memilih pemasok lain", "Pengadaan dibatalkan", "Diajukan ke Direktur Utama"]
     (call,) = runner.calls
     args = call["args"]
     assert json.loads(args[args.index("--json-schema") + 1]) == GapQuestions.model_json_schema()
-    assert "C2 [K13]: SOP tidak menyebut apa yang terjadi jika Direktur Keuangan" in call["input"]
+    assert f"{k13} [K13]: SOP tidak menyebut apa yang terjadi jika Direktur Keuangan" in call["input"]
     assert "K13: Jika nilai pengadaan lebih dari Rp 50.000.000" in call["input"]
 
 
@@ -103,10 +107,10 @@ def test_the_schema_cannot_preselect_an_answer():
 
 def test_questions_are_cached(tmp_path):
     r = first_run(tmp_path)
-    reply = {"questions": [{"gap_id": "C2", "question": "Q?", "options": ["a", "b"]}]}
+    reply = {"questions": [{"gap_id": k13_gap_id(r), "question": "Q?", "options": ["a", "b"]}]}
     ask_gap_questions(r.draft.gaps, r.sentences, settings=CC, cache_dir=tmp_path, client=QueueRunner(reply))
     again = QueueRunner()
-    assert ask_gap_questions(r.draft.gaps, r.sentences, settings=CC, cache_dir=tmp_path, client=again)[0].gap_id == "C2"
+    assert ask_gap_questions(r.draft.gaps, r.sentences, settings=CC, cache_dir=tmp_path, client=again)[0].gap_id == k13_gap_id(r)
     assert again.calls == []
 
 

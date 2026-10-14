@@ -5,6 +5,9 @@
     POST /api/generate      SOP (.txt/.pdf/.docx) -> job id (AI may take 1-2 min)
     GET  /api/jobs/{id}     the job's four steps, then the result
     POST /api/example       the saved example answer, at once, no AI call
+    GET  /api/analyses/{id}            the analysis's current result
+    POST /api/analyses/{id}/questions  open gaps -> multiple-choice questions (job)
+    POST /api/analyses/{id}/answers    an answer -> J-sentence, model regenerated (job)
 
 Safety:
 - The API key stays in the server's environment; no response contains it.
@@ -27,7 +30,11 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Callable
 
+from datetime import datetime, timezone
+from typing import Literal
+
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from pydantic import BaseModel, Field
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -36,7 +43,10 @@ from clarity.engine import Report, load_config, run_checks
 from clarity.parser import BPMNParseError, parse_bpmn
 from runut.gemini import WARNING as GEMINI_WARNING
 from runut.llm import DEFAULT_CACHE_DIR, RunutError, Settings, settings_from_env
-from runut.pipeline import STEPS, PipelineResult, run_sop
+from runut.answers import UserAnswer, answer_sentence, next_answer_id
+from runut.pipeline import STEPS, PipelineResult, run_model, run_sop
+from runut.questions import ask_gap_questions, gap_ids
+from runut.sop import Sentence
 from runut.schema import RunutDraft
 
 log = logging.getLogger("runut.web")
@@ -96,6 +106,26 @@ class Job:
         }
 
 
+@dataclass
+class Analysis:
+    """One analysed SOP, kept so the user can answer its gaps."""
+    id: str
+    filename: str
+    sop_sentences: list[Sentence]
+    settings: Settings | None   # None: the saved example; answers use the configured provider
+    draft: RunutDraft
+    result: dict
+    answers: list[UserAnswer] = field(default_factory=list)
+
+
+class AnswerIn(BaseModel):
+    gap_id: str = Field(max_length=10)
+    question: str = Field(max_length=500)
+    answer: str = Field(max_length=500)
+    choice: Literal["option", "other"]
+    by: str = Field(default="", max_length=80)
+
+
 def clarity_to_dict(report: Report) -> dict:
     return {
         "score": asdict(report.score) | {"rounded": report.score.rounded, "summary": report.score.summary()},
@@ -121,14 +151,17 @@ def _elements(draft: RunutDraft, added: frozenset[str] = frozenset()) -> dict:
     return out
 
 
-def _result(r: PipelineResult, filename: str, settings: Settings) -> dict:
+def _result(r: PipelineResult, filename: str, settings: Settings, analysis_id: str,
+            score_previous: int | None = None) -> dict:
     return {
+        "analysis_id": analysis_id, "score_previous": score_previous,
+        "answers": [a.to_dict() for a in r.answers],
         "kind": "sop", "filename": filename, "process_name": r.process_name, "used": r.used,
         "provider": settings.provider, "model": settings.model,
         "sentences": [{"id": s.id, "text": s.text} for s in r.sentences],
         "elements": _elements(r.draft, r.added),
-        "gaps": [{"description": g.description, "sources": g.source_sentences, "origin": g.origin, "rule": g.rule}
-                 for g in r.draft.gaps],
+        "gaps": [{"id": gid, "description": g.description, "sources": g.source_sentences, "origin": g.origin,
+                  "rule": g.rule, "answered_by": g.answered_by} for gid, g in gap_ids(r.draft.gaps)],
         "dropped": r.dropped,
         "bpmn_xml": r.bpmn_xml,
         "clarity": clarity_to_dict(r.report),
@@ -163,7 +196,36 @@ def create_app(
     cache_dir = Path(cache_dir or os.environ.get("RUNUT_CACHE_DIR") or DEFAULT_CACHE_DIR)
     app = FastAPI(title="Runut", docs_url=None, redoc_url=None, openapi_url=None)
     jobs: dict[str, Job] = {}
+    analyses: dict[str, Analysis] = {}
     lock = threading.Lock()
+
+    def keep(analysis: Analysis) -> None:
+        with lock:
+            analyses[analysis.id] = analysis
+            for old in list(analyses)[:-20]:  # keep the last 20 analyses
+                analyses.pop(old)
+
+    def new_job(steps) -> Job:
+        """A job, if no AI job is running (one at a time)."""
+        with lock:
+            if any(j.state == "running" for j in jobs.values()):
+                raise HTTPException(409, "Masih ada analisis yang berjalan. Tunggu sampai selesai.")
+            job = Job(id=uuid.uuid4().hex, steps=[Step(k) for k in steps])
+            jobs[job.id] = job
+            for old in list(jobs)[:-20]:  # keep the last 20 jobs
+                jobs.pop(old)
+        return job
+
+    def run_job(job: Job, work) -> None:
+        def target():
+            try:
+                work()
+            except (RunutError, ValueError) as exc:
+                job.fail(str(exc))
+            except Exception:  # never show internals (or secrets in them) to the browser
+                log.exception("job %s failed", job.id)
+                job.fail("Terjadi kesalahan di server. Lihat log server.")
+        threading.Thread(target=target, daemon=True).start()
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
@@ -215,30 +277,22 @@ def create_app(
             "changes": [],
         }
 
-    def _work(job: Job, data: bytes, filename: str, fresh: bool) -> None:
-        try:
+    @app.post("/api/generate", status_code=202)
+    async def generate(file: UploadFile = File(...), fresh: bool = Form(False)):
+        data, filename = await _read_upload(file, SOP_TYPES)
+        job = new_job(STEPS)
+
+        def work():
             settings = settings_from_env()
             client = client_factory(settings) if client_factory else None
             r = run_sop(data, filename=filename, settings=settings, cache_dir=cache_dir, fresh=fresh,
                         client=client, on_step=job.on_step)
-            job.result, job.state = _result(r, filename, settings), "done"
-        except (RunutError, ValueError) as exc:
-            job.fail(str(exc))
-        except Exception:  # never show internals (or secrets in them) to the browser
-            log.exception("job %s failed", job.id)
-            job.fail("Terjadi kesalahan di server. Lihat log server.")
+            result = _result(r, filename, settings, analysis_id=job.id)
+            keep(Analysis(id=job.id, filename=filename, sop_sentences=list(r.sentences), settings=settings,
+                          draft=r.draft, result=result))
+            job.result, job.state = result, "done"
 
-    @app.post("/api/generate", status_code=202)
-    async def generate(file: UploadFile = File(...), fresh: bool = Form(False)):
-        data, filename = await _read_upload(file, SOP_TYPES)
-        with lock:
-            if any(j.state == "running" for j in jobs.values()):
-                raise HTTPException(409, "Masih ada analisis yang berjalan. Tunggu sampai selesai.")
-            job = Job(id=uuid.uuid4().hex, steps=[Step(k) for k in STEPS])
-            jobs[job.id] = job
-            for old in list(jobs)[:-20]:  # keep the last 20 jobs
-                jobs.pop(old)
-        threading.Thread(target=_work, args=(job, data, filename, fresh), daemon=True).start()
+        run_job(job, work)
         return {"job_id": job.id}
 
     @app.get("/api/jobs/{job_id}")
@@ -254,8 +308,78 @@ def create_app(
         draft = RunutDraft.model_validate_json(EXAMPLE_ANSWER.read_text(encoding="utf-8"))
         r = run_sop(EXAMPLE_SOP.read_bytes(), filename=EXAMPLE_SOP.name, settings=EXAMPLE_SETTINGS,
                     cache_dir=cache_dir, draft=draft, on_step=job.on_step)
-        job.result, job.state = _result(r, EXAMPLE_SOP.name, EXAMPLE_SETTINGS), "done"
+        analysis_id = f"example-{uuid.uuid4().hex[:12]}"
+        result = _result(r, EXAMPLE_SOP.name, EXAMPLE_SETTINGS, analysis_id=analysis_id)
+        keep(Analysis(id=analysis_id, filename=EXAMPLE_SOP.name, sop_sentences=list(r.sentences),
+                      settings=None, draft=r.draft, result=result))
+        job.result, job.state = result, "done"
         return job.to_dict()
+
+    def find(analysis_id: str) -> Analysis:
+        analysis = analyses.get(analysis_id)
+        if analysis is None:
+            raise HTTPException(404, "Analisis tidak ditemukan. Muat ulang SOP-nya.")
+        return analysis
+
+    @app.get("/api/analyses/{analysis_id}")
+    def analysis_status(analysis_id: str):
+        return find(analysis_id).result
+
+    @app.post("/api/analyses/{analysis_id}/questions", status_code=202)
+    def questions(analysis_id: str):
+        analysis = find(analysis_id)
+        job = new_job(["ai"])
+
+        def work():
+            settings = analysis.settings or settings_from_env()
+            job.on_step("ai", "start", {"provider": settings.provider, "model": settings.model})
+            client = client_factory(settings) if client_factory else None
+            sentences = [*analysis.sop_sentences, *(answer_sentence(a) for a in analysis.answers)]
+            qs = ask_gap_questions(analysis.draft.gaps, sentences, settings=settings, cache_dir=cache_dir,
+                                   client=client)
+            job.on_step("ai", "done", {"questions": len(qs)})
+            job.result, job.state = {"questions": [q.model_dump() for q in qs]}, "done"
+
+        run_job(job, work)
+        return {"job_id": job.id}
+
+    @app.post("/api/analyses/{analysis_id}/answers", status_code=202)
+    def answer(analysis_id: str, body: AnswerIn):
+        analysis = find(analysis_id)
+        text, question = " ".join(body.answer.split()), " ".join(body.question.split())
+        if not text:
+            raise HTTPException(422, "Jawaban tidak boleh kosong.")
+        done = next((a for a in analysis.answers if a.gap_id == body.gap_id), None)
+        if done:  # also when the regenerated model no longer lists that gap
+            raise HTTPException(409, f"Celah ini sudah dijawab ({done.id}).")
+        gap = dict(gap_ids(analysis.draft.gaps)).get(body.gap_id)
+        if gap is None:
+            raise HTTPException(404, "Celah tidak ditemukan. Muat ulang daftar celah.")
+        if gap.answered_by:
+            raise HTTPException(409, f"Celah ini sudah dijawab ({gap.answered_by}).")
+        job = new_job(STEPS)
+
+        def work():
+            settings = analysis.settings or settings_from_env()
+            client = client_factory(settings) if client_factory else None
+            new = UserAnswer(id=next_answer_id(analysis.answers), gap_id=body.gap_id,
+                             gap_sources=list(gap.source_sentences), gap_origin=gap.origin, gap_rule=gap.rule,
+                             gap_description=gap.description, question=question, answer=text,
+                             choice=body.choice, by=" ".join(body.by.split()) or "Pengguna",
+                             at=datetime.now(timezone.utc).replace(microsecond=0))
+            r = run_model(analysis.sop_sentences, filename=analysis.filename, settings=settings,
+                          cache_dir=cache_dir, client=client, on_step=job.on_step,
+                          answers=[*analysis.answers, new])
+            # Stored only now: an answer whose regeneration failed is not kept.
+            result = _result(r, analysis.filename, settings, analysis_id=analysis.id,
+                             score_previous=analysis.result["clarity"]["score"]["rounded"])
+            with lock:
+                analysis.answers.append(new)
+                analysis.draft, analysis.result = r.draft, result
+            job.result, job.state = result, "done"
+
+        run_job(job, work)
+        return {"job_id": job.id}
 
     if static_dir and Path(static_dir).is_dir():
         app.mount("/", StaticFiles(directory=static_dir, html=True), name="web")

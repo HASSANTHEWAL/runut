@@ -134,8 +134,9 @@ def test_generate_runs_the_five_steps_and_returns_the_model(env):
     assert result["kind"] == "sop" and result["used"] == "ai"
     assert len(result["sentences"]) == 10 and len(result["elements"]) == 16
     assert result["elements"]["T_VerifikasiBukti"]["sources"] == ["K8"]
-    assert result["gaps"][0] == {"description": result["gaps"][0]["description"], "sources": ["K6"],
-                                 "origin": "ai", "rule": None}
+    first = result["gaps"][0]
+    assert first == {"id": first["id"], "description": first["description"], "sources": ["K6"],
+                     "origin": "ai", "rule": None, "answered_by": None}
     assert [(g["origin"], g["rule"]) for g in result["gaps"][1:]] == [
         ("rule", "check_without_decision"), ("rule", "deadline_without_late_path"), ("rule", "inferred_actor")]
     assert result["elements"]["T_TeruskanKlaim"]["actor_inferred"] is True
@@ -228,3 +229,124 @@ def test_example_needs_no_repair(env):
     assert result["changes"] == []
     assert result["clarity_before"]["score"] == result["clarity"]["score"]
     assert not any(e["added"] for e in result["elements"].values())
+
+
+# ---- gap questions and answers ----------------------------------------------
+
+PENGADAAN = ROOT / "fixtures" / "sop" / "pengadaan-barang.txt"
+PENGADAAN_FIRST = (ROOT / "fixtures" / "sop" / "pengadaan-barang.answer.claude-code.json").read_text()
+def k13_questions():
+    from runut.questions import gap_id
+    from runut.schema import Gap
+    import json as _json
+
+    k13 = next(g for g in _json.loads(PENGADAAN_FIRST)["gaps"] if g["source_sentences"] == ["K13"])
+    return {"questions": [{"gap_id": gap_id(Gap(**k13)), "question": "Apa yang terjadi jika Direktur Keuangan tidak menyetujui?",
+                           "options": ["Bagian Pengadaan memilih pemasok lain", "Pengadaan dibatalkan"]}]}
+
+
+def k13_id(result):
+    return next(g["id"] for g in result["gaps"] if g["sources"] == ["K13"])
+
+
+def k13_answered_model():
+    import json as _json
+
+    d = _json.loads(PENGADAAN_FIRST)
+    d["gateways"].append({"id": "G_Direktur", "kind": "exclusive", "question": "Disetujui Direktur Keuangan?",
+                          "source_sentences": ["K13", "J1"]})
+    d["tasks"].append({"id": "T_PilihLain", "name": "Memilih Pemasok Lain", "actor": "Bagian Pengadaan",
+                       "source_sentences": ["J1"]})
+    d["flows"] = [f for f in d["flows"] if not (f["source"] == "T_Setuju" and f["target"] == "G_JoinSetuju")]
+    d["flows"] += [{"source": "T_Setuju", "target": "G_Direktur", "label": "", "is_default": False},
+                   {"source": "G_Direktur", "target": "G_JoinSetuju", "label": "Ya", "is_default": True},
+                   {"source": "G_Direktur", "target": "T_PilihLain", "label": "Tidak", "is_default": False},
+                   {"source": "T_PilihLain", "target": "T_Pilih", "label": "", "is_default": False}]
+    d["gaps"] = [g for g in d["gaps"] if g["source_sentences"] != ["K13"]]
+    return _json.dumps(d)
+
+
+class GeminiQueue(FakeGemini):
+    """A fake Gemini that answers each call with the next reply."""
+
+    def __init__(self, *replies):
+        super().__init__()
+        self.replies = list(replies)
+
+    def _create(self, **kw):
+        reply = super()._create(**kw)
+        reply.output_text = self.replies.pop(0)
+        return reply
+
+
+def analysed(env, *replies):
+    import json as _json
+
+    fake = GeminiQueue(PENGADAAN_FIRST, *[r if isinstance(r, str) else _json.dumps(r) for r in replies])
+    c = make(env, client_factory=lambda settings: fake)
+    r = c.post("/api/generate", headers=GUARD, files={"file": ("pengadaan-barang.txt", PENGADAAN.read_bytes())})
+    result = wait_for(c, r.json()["job_id"])["result"]
+    return c, result
+
+
+def test_results_have_an_analysis_id_and_gap_ids(env):
+    _, result = analysed(env)
+    assert result["analysis_id"]
+    ids = [g["id"] for g in result["gaps"]]
+    assert len(set(ids)) == len(ids) and all(i.startswith("C") for i in ids)
+    k13 = next(g for g in result["gaps"] if g["sources"] == ["K13"])
+    assert k13["id"] == k13_questions()["questions"][0]["gap_id"] and k13["answered_by"] is None
+    assert result["answers"] == []
+
+
+def test_questions_then_an_answer_close_the_k13_gap(env):
+    c, result = analysed(env, k13_questions(), k13_answered_model())
+    aid = result["analysis_id"]
+
+    job = wait_for(c, c.post(f"/api/analyses/{aid}/questions", headers=GUARD).json()["job_id"])
+    assert job["state"] == "done", job
+    (q,) = job["result"]["questions"]
+    assert q["gap_id"] == k13_id(result) and q["options"] == ["Bagian Pengadaan memilih pemasok lain", "Pengadaan dibatalkan"]
+
+    r = c.post(f"/api/analyses/{aid}/answers", headers=GUARD, json={
+        "gap_id": q["gap_id"], "question": q["question"], "answer": q["options"][0], "choice": "option", "by": "Dayyan"})
+    assert r.status_code == 202
+    job = wait_for(c, r.json()["job_id"])
+    assert job["state"] == "done", job
+    new = job["result"]
+    assert new["analysis_id"] == aid
+    (a,) = new["answers"]
+    assert (a["id"], a["by"], a["choice"], a["gap_sources"]) == ("J1", "Dayyan", "option", ["K13"])
+    assert a["at"].endswith("+00:00")
+    assert new["sentences"][-1]["id"] == "J1"
+    assert new["sentences"][-1]["text"].startswith("Jawaban pengguna untuk celah K13:")
+    assert new["elements"]["T_PilihLain"]["sources"] == ["J1"]
+    assert not any(g["sources"] == ["K13"] and g["answered_by"] is None for g in new["gaps"])
+    assert new["score_previous"] == result["clarity"]["score"]["rounded"]
+
+
+def test_answer_checks(env):
+    c, result = analysed(env, k13_answered_model())
+    aid = result["analysis_id"]
+    base = {"gap_id": k13_id(result), "question": "Q?", "answer": "Pilih pemasok lain", "choice": "option", "by": "Dayyan"}
+    assert c.post(f"/api/analyses/nope/answers", headers=GUARD, json=base).status_code == 404
+    assert c.post(f"/api/analyses/{aid}/answers", headers=GUARD, json={**base, "gap_id": "C99"}).status_code == 404
+    assert c.post(f"/api/analyses/{aid}/answers", headers=GUARD, json={**base, "answer": "  "}).status_code == 422
+    assert c.post(f"/api/analyses/{aid}/answers", headers=GUARD, json={**base, "answer": "x" * 501}).status_code == 422
+    assert c.post(f"/api/analyses/{aid}/answers", json=base).status_code == 403  # the guard header
+    ok = c.post(f"/api/analyses/{aid}/answers", headers=GUARD, json=base)
+    assert wait_for(c, ok.json()["job_id"])["state"] == "done"
+    # The gap is answered now: answering it again is refused, even though the
+    # regenerated model no longer lists it (and the other gaps moved up the list).
+    again = c.post(f"/api/analyses/{aid}/answers", headers=GUARD, json=base)
+    assert again.status_code == 409
+
+
+def test_a_failed_regeneration_does_not_store_the_answer(env):
+    c, result = analysed(env, '{"not": "a model"}')
+    aid = result["analysis_id"]
+    r = c.post(f"/api/analyses/{aid}/answers", headers=GUARD, json={
+        "gap_id": k13_id(result), "question": "Q?", "answer": "Pilih pemasok lain", "choice": "option", "by": "Dayyan"})
+    assert wait_for(c, r.json()["job_id"])["state"] == "error"
+    status = c.get(f"/api/analyses/{aid}").json()
+    assert status["answers"] == [] and all(g["answered_by"] is None for g in status["gaps"])

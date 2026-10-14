@@ -5,6 +5,7 @@ import { Export } from "./Export";
 import { t, type Lang } from "./i18n";
 import type { Config, Job, Result, Review } from "./types";
 import { Upload } from "./Upload";
+import { openGaps } from "./logic";
 import { Header } from "./ui";
 import { Workspace } from "./Workspace";
 
@@ -17,7 +18,7 @@ export function App() {
   const [job, setJob] = useState<Job | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [reviews, setReviews] = useState<Record<string, Review>>({});
-  const [gapChecks, setGapChecks] = useState<boolean[]>([]);
+  const [gapChecks, setGapChecks] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +35,7 @@ export function App() {
   const open = useCallback((r: Result) => {
     setResult(r);
     setReviews({});
-    setGapChecks(r.gaps.map(() => false));
+    setGapChecks({});
   }, []);
 
   function follow(id: string) {
@@ -98,7 +99,13 @@ export function App() {
     setJob(null);
   }
 
-  const openGaps = gapChecks.filter((c) => !c).length;
+  const openGapCount = result ? openGaps(result, gapChecks).length : 0;
+
+  /** A regenerated model (after an answer): keep the review of elements that still exist. */
+  function update(r: Result) {
+    setResult(r);
+    setReviews((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => id in r.elements)));
+  }
   const score = result?.clarity.score.rounded;
 
   return (
@@ -111,12 +118,13 @@ export function App() {
             <span className="file">{result.filename}</span>
             {score != null && (
               <span className={`badge ${score >= 85 ? "green" : score >= 60 ? "amber" : "red"}`}>
-                {t(lang, "badgeScore", { score: result.changes.length
-                  ? `${result.clarity_before.score.rounded} → ${score}` : score })}
+                {t(lang, "badgeScore", { score: result.score_previous != null
+                  ? `${result.score_previous} → ${score}`
+                  : result.changes.length ? `${result.clarity_before.score.rounded} → ${score}` : score })}
               </span>
             )}
             {result.changes.length > 0 && <span className="badge green">{t(lang, "badgeFixes", { n: result.changes.length })}</span>}
-            {result.kind === "sop" && <span className="badge amber">{t(lang, "badgeGaps", { n: openGaps })}</span>}
+            {result.kind === "sop" && <span className="badge amber">{t(lang, "badgeGaps", { n: openGapCount })}</span>}
             <button className="btn btn-primary btn-small" onClick={() => setScreen("export")}>{t(lang, "export")} ↓</button>
           </>
         )}
@@ -132,7 +140,7 @@ export function App() {
         <Analysis lang={lang} job={job} onOpen={() => setScreen("workspace")} onRestart={restart} />
       )}
       {screen === "workspace" && result && (
-        <Workspace lang={lang} result={result} reviews={reviews}
+        <Workspace lang={lang} result={result} reviews={reviews} onResult={update}
           setReview={(id, r) => setReviews((prev) => {
             const next = { ...prev };
             if (r) next[id] = r; else delete next[id];
@@ -141,7 +149,7 @@ export function App() {
       )}
       {screen === "export" && result && (
         <Export lang={lang} result={result} reviews={reviews} gapChecks={gapChecks}
-          setGapCheck={(i, on) => setGapChecks((prev) => prev.map((c, j) => (j === i ? on : c)))} />
+          setGapCheck={(id, on) => setGapChecks((prev) => ({ ...prev, [id]: on }))} />
       )}
     </>
   );

@@ -175,3 +175,18 @@ def test_a_gap_answered_once_stays_answered_after_the_next_answer(tmp_path):
     by = {tuple(g.source_sentences): g.answered_by for g in r2.draft.gaps}
     assert by[("K13",)] == "J1" and by[("K17",)] == "J2"
     assert [s.id for s in r2.sentences][-2:] == ["J1", "J2"]
+
+
+def test_an_answered_gap_stays_visible_when_the_ai_drops_it(tmp_path):
+    # The prompt tells the AI not to report a gap a J-sentence answers. The gap
+    # must still show as "dijawab J1", with the same id as before.
+    r0 = first_run(tmp_path)
+    answer = k13_answer(r0)
+    model = answered_model()
+    model["gaps"] = [g for g in model["gaps"] if g["source_sentences"] != ["K13"]]
+    r1 = run_model(SENTENCES, filename="p.txt", settings=CC, cache_dir=tmp_path,
+                   client=QueueRunner(model), answers=[answer])
+    k13 = [(gid, g) for gid, g in gap_ids(r1.draft.gaps) if g.source_sentences == ["K13"]]
+    assert len(k13) == 1
+    gid, gap = k13[0]
+    assert gap.answered_by == "J1" and gid == answer.gap_id and gap.description == answer.gap_description

@@ -40,9 +40,14 @@ export function elementsForGap(gap: Gap, elements: Result["elements"]): string[]
     .map(([id]) => id);
 }
 
-/** Every element touched by any gap (shown with a "potensi celah" marker). */
+/** Every element touched by an open gap (shown with a "potensi celah" marker). */
 export function gapElementIds(result: Result): Set<string> {
-  return new Set(result.gaps.flatMap((g) => elementsForGap(g, result.elements)));
+  return new Set(result.gaps.filter((g) => !g.answered_by).flatMap((g) => elementsForGap(g, result.elements)));
+}
+
+/** Gaps still open: not answered, and not ticked as confirmed (ticks are kept by gap id). */
+export function openGaps(result: Result, checks: Record<string, boolean>) {
+  return result.gaps.filter((g) => !g.answered_by && !checks[g.id]);
 }
 
 export function reviewProgress(result: Result, reviews: Record<string, Review>) {
@@ -58,9 +63,9 @@ export function reviewProgress(result: Result, reviews: Record<string, Review>) 
 }
 
 /** The JSON report: model, sources, gaps, Clarity, and the consultant's review. */
-export function buildReport(result: Result, reviews: Record<string, Review>, gapChecks: boolean[]) {
+export function buildReport(result: Result, reviews: Record<string, Review>, gapChecks: Record<string, boolean>) {
   const progress = reviewProgress(result, reviews);
-  const allGapsConfirmed = result.gaps.every((_, i) => gapChecks[i]);
+  const allGapsConfirmed = openGaps(result, gapChecks).length === 0;
   const approved = progress.reviewed === progress.total && progress.rejected === 0 && allGapsConfirmed;
   return {
     generator: "Runut + Clarity",
@@ -77,7 +82,8 @@ export function buildReport(result: Result, reviews: Record<string, Review>, gap
         ...(reviews[id]?.newName ? { new_name: reviews[id]!.newName } : {}),
       }]),
     ),
-    gaps: result.gaps.map((g, i) => ({ ...g, confirmed: Boolean(gapChecks[i]) })),
+    gaps: result.gaps.map((g) => ({ ...g, confirmed: Boolean(g.answered_by || gapChecks[g.id]) })),
+    answers: result.answers, // the audit trail: who answered which gap, when, and how
     repairs: { score_before: result.clarity_before.score, score_after: result.clarity.score, changes: result.changes },
     sentences: result.sentences,
     clarity: result.clarity,

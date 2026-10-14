@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEdits, buildReport, categoryScores, elementsForGap, gapElementIds, reviewProgress } from "./logic";
+import { applyEdits, buildReport, categoryScores, elementsForGap, gapElementIds, openGaps, reviewProgress } from "./logic";
 import { STRINGS } from "./i18n";
 import type { GuidelineResult, Result, Review } from "./types";
 
@@ -17,7 +17,13 @@ function result(partial: Partial<Result> = {}): Result {
       T2: { kind: "task", name: "Kirim", actor: "Karyawan", actor_inferred: false, added: false, sources: ["K2"] },
       G1: { kind: "gateway", name: "Lengkap?", actor: null, actor_inferred: false, added: false, sources: ["K2"] },
     },
-    gaps: [{ description: "Tidak jelas", sources: ["K2"], origin: "ai", rule: null }],
+    gaps: [{ id: "Ca1", description: "Tidak jelas", sources: ["K2"], origin: "ai", rule: null, answered_by: null },
+           { id: "Cb2", description: "Batas waktu?", sources: ["K1"], origin: "rule", rule: "deadline_without_late_path",
+             answered_by: "J1" }],
+    analysis_id: "a1", score_previous: null,
+    answers: [{ id: "J1", gap_id: "Cb2", gap_sources: ["K1"], gap_origin: "rule", gap_rule: "deadline_without_late_path",
+                gap_description: "Batas waktu?", question: "Jika terlambat?", answer: "Diingatkan", choice: "option",
+                by: "Dayyan", at: "2026-10-14T09:30:00+00:00" }],
     dropped: [], bpmn_xml: XML,
     clarity: { score: { value: 50, rounded: 50, checked: 22, applicable: 2, total: 50, summary: "" }, results: [] },
     clarity_before: { score: { value: 40, rounded: 40, checked: 22, applicable: 2, total: 50, summary: "" }, results: [] },
@@ -74,14 +80,30 @@ describe("review", () => {
     expect(reviewProgress(result(), reviews)).toEqual({ reviewed: 2, total: 3, accepted: 1, edited: 0, rejected: 1 });
   });
 
-  it("puts decisions, gaps and the checklist into the report", () => {
-    const report = buildReport(result(), { T2: { decision: "edited", newName: "Kirim Formulir" } }, [true]);
+  it("puts decisions, gaps, answers and the checklist into the report", () => {
+    const report = buildReport(result(), { T2: { decision: "edited", newName: "Kirim Formulir" } }, { Ca1: true });
     expect(report.elements.T2).toMatchObject({ decision: "edited", new_name: "Kirim Formulir", sources: ["K2"] });
     expect(report.elements.T1.decision).toBe("pending");
-    expect(report.gaps[0]).toMatchObject({ description: "Tidak jelas", confirmed: true });
+    expect(report.gaps[0]).toMatchObject({ id: "Ca1", description: "Tidak jelas", confirmed: true });
+    // An answered gap counts as closed; the answer history goes into the report.
+    expect(report.gaps[1]).toMatchObject({ id: "Cb2", answered_by: "J1", confirmed: true });
+    expect(report.answers[0]).toMatchObject({ id: "J1", by: "Dayyan", answer: "Diingatkan" });
     expect(report.status).toBe("draft");
     expect(report.repairs.changes[0].fix).toBe("question_mark");
     expect(report.repairs.score_before.rounded).toBe(40);
+  });
+});
+
+describe("open gaps", () => {
+  it("are the gaps not answered and not confirmed", () => {
+    expect(openGaps(result(), {}).map((g) => g.id)).toEqual(["Ca1"]);
+    expect(openGaps(result(), { Ca1: true })).toEqual([]);
+  });
+
+  it("checklist ticks follow the gap, not its place in the list", () => {
+    const r = result();
+    const moved = { ...r, gaps: [r.gaps[1], r.gaps[0]] };
+    expect(openGaps(moved, { Ca1: true })).toEqual([]);
   });
 });
 

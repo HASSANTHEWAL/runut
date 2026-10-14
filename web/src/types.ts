@@ -41,13 +41,38 @@ export interface ElementInfo {
 }
 
 export interface Gap {
+  id: string; // stable: from the gap itself, not its place in the list
+  answered_by: string | null; // "J1" once the user answered it
   description: string;
   sources: string[];
   origin: "ai" | "rule"; // who found it: the AI, or one of our gap rules
   rule: string | null;
 }
 
+export interface UserAnswer {
+  id: string; // J1, J2, ...: a source sentence in the regenerated model
+  gap_id: string;
+  gap_sources: string[];
+  gap_origin: "ai" | "rule";
+  gap_rule: string | null;
+  gap_description: string;
+  question: string;
+  answer: string;
+  choice: "option" | "other";
+  by: string;
+  at: string; // ISO time, UTC
+}
+
+export interface GapQuestion {
+  gap_id: string;
+  question: string;
+  options: string[]; // the app adds "Lainnya" itself; nothing is pre-selected
+}
+
 export interface Result {
+  analysis_id: string | null;
+  score_previous: number | null; // the score before the last answer was applied
+  answers: UserAnswer[]; // the audit trail
   kind: "sop" | "bpmn";
   filename: string;
   process_name: string | null;
@@ -84,7 +109,7 @@ export interface Job {
   id: string;
   state: "running" | "done" | "error";
   error: string | null;
-  result: Result | null;
+  result: (Result & { questions?: GapQuestion[] }) | null;
   steps: JobStep[];
 }
 

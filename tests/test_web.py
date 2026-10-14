@@ -322,6 +322,9 @@ def test_questions_then_an_answer_close_the_k13_gap(env):
     assert new["sentences"][-1]["text"].startswith("Jawaban pengguna untuk celah K13:")
     assert new["elements"]["T_PilihLain"]["sources"] == ["J1"]
     assert not any(g["sources"] == ["K13"] and g["answered_by"] is None for g in new["gaps"])
+    # The AI dropped the K13 gap; it still shows, answered by J1, with the same id.
+    (k13,) = [g for g in new["gaps"] if g["sources"] == ["K13"]]
+    assert k13["answered_by"] == "J1" and k13["id"] == q["gap_id"]
     assert new["score_previous"] == result["clarity"]["score"]["rounded"]
 
 

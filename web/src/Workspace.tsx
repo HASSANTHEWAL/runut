@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Diagram } from "./Diagram";
+import { GapsPanel } from "./GapsPanel";
 import { t, type Key, type Lang } from "./i18n";
 import { applyEdits, categoryScores, elementsForGap, gapElementIds, reviewProgress } from "./logic";
 import type { GuidelineResult, Result, Review } from "./types";
@@ -9,15 +10,16 @@ interface Props {
   result: Result;
   reviews: Record<string, Review>;
   setReview: (id: string, review: Review | null) => void;
+  onResult: (result: Result) => void; // a regenerated model (after an answer)
 }
 
 type Tab = "evidence" | "gaps" | "verify";
 const KIND: Record<string, Key> = { task: "kindTask", gateway: "kindGateway", event: "kindEvent" };
 
-export function Workspace({ lang, result, reviews, setReview }: Props) {
+export function Workspace({ lang, result, reviews, setReview, onResult }: Props) {
   const [tab, setTab] = useState<Tab>(result.kind === "bpmn" ? "verify" : "evidence");
   const [selected, setSelected] = useState<string | null>(null);
-  const [gapIndex, setGapIndex] = useState<number | null>(null);
+  const [gapKey, setGapKey] = useState<string | null>(null);
   const [gid, setGid] = useState<number | null>(null);
 
   const xml = useMemo(() => applyEdits(result.bpmn_xml, reviews), [result.bpmn_xml, reviews]);
@@ -29,17 +31,19 @@ export function Workspace({ lang, result, reviews, setReview }: Props) {
     if (tab === "verify" && guideline) {
       return { ids: [...new Set(guideline.violations.map((v) => v.element_id))], cls: `m-${guideline.status}` };
     }
-    if (tab === "gaps" && gapIndex != null) {
-      return { ids: elementsForGap(result.gaps[gapIndex], result.elements), cls: "m-gap-hit" };
+    const gap = result.gaps.find((g) => g.id === gapKey);
+    if (tab === "gaps" && gap) {
+      return { ids: elementsForGap(gap, result.elements), cls: "m-gap-hit" };
     }
     return { ids: [] as string[], cls: "" };
-  }, [tab, guideline, gapIndex, result]);
+  }, [tab, guideline, gapKey, result]);
 
   const litSentences = useMemo(() => {
-    if (tab === "gaps" && gapIndex != null) return new Set(result.gaps[gapIndex].sources);
+    const gap = result.gaps.find((g) => g.id === gapKey);
+    if (tab === "gaps" && gap) return new Set(gap.sources);
     if (selected) return new Set(result.elements[selected]?.sources ?? []);
     return new Set<string>();
-  }, [tab, gapIndex, selected, result]);
+  }, [tab, gapKey, selected, result]);
 
   function select(id: string | null) {
     setSelected(id);
@@ -76,7 +80,9 @@ export function Workspace({ lang, result, reviews, setReview }: Props) {
           {result.kind === "sop" && (
             <>
               <TabButton on={tab === "evidence"} onClick={() => setTab("evidence")}>{t(lang, "tabEvidence")}</TabButton>
-              <TabButton on={tab === "gaps"} onClick={() => setTab("gaps")}>{t(lang, "tabGaps", { n: result.gaps.length })}</TabButton>
+              <TabButton on={tab === "gaps"} onClick={() => setTab("gaps")}>
+                {t(lang, "tabGaps", { n: result.gaps.filter((g) => !g.answered_by).length })}
+              </TabButton>
             </>
           )}
           <TabButton on={tab === "verify"} onClick={() => setTab("verify")}>{t(lang, "tabVerify")}</TabButton>
@@ -86,7 +92,8 @@ export function Workspace({ lang, result, reviews, setReview }: Props) {
             <Evidence lang={lang} result={result} id={selected} reviews={reviews} setReview={setReview} />
           )}
           {tab === "gaps" && (
-            <Gaps lang={lang} result={result} active={gapIndex} onPick={(i) => setGapIndex(i === gapIndex ? null : i)} />
+            <GapsPanel lang={lang} result={result} active={gapKey} onResult={onResult}
+              onPick={(id) => setGapKey(id === gapKey ? null : id)} />
           )}
           {tab === "verify" && (
             <Verify lang={lang} result={result} active={gid} onPick={(g) => setGid(g === gid ? null : g)} />
@@ -121,7 +128,8 @@ function Sources({ lang, result, lit }: { lang: Lang; result: Result; lit: Set<s
       </div>
       <div className="sentences" ref={box}>
         {result.sentences.map((s) => (
-          <div key={s.id} className={`sentence${lit.has(s.id) ? " on" : ""}`}>
+          <div key={s.id} className={`sentence${lit.has(s.id) ? " on" : ""}${s.id.startsWith("J") ? " j" : ""}`}
+            title={s.id.startsWith("J") ? t(lang, "answerSentence") : undefined}>
             <span className="k">{s.id}</span>
             <span>{s.text}</span>
           </div>
@@ -199,31 +207,6 @@ function Evidence({ lang, result, id, reviews, setReview }: {
   );
 }
 
-function Gaps({ lang, result, active, onPick }: { lang: Lang; result: Result; active: number | null; onPick: (i: number) => void }) {
-  if (result.gaps.length === 0) return <p className="note">{t(lang, "noGaps")}</p>;
-  return (
-    <>
-      <p className="note" style={{ marginTop: 0 }}>{t(lang, "gapsIntro")}</p>
-      <p className="note">{t(lang, "gapCounts", {
-        ai: result.gaps.filter((g) => g.origin === "ai").length,
-        rule: result.gaps.filter((g) => g.origin === "rule").length,
-      })}</p>
-      {result.gaps.map((g, i) => {
-        const names = elementsForGap(g, result.elements).map((id) => result.elements[id].name || id);
-        return (
-          <button key={i} className={`gapcard${active === i ? " on" : ""}`} onClick={() => onPick(i)}>
-            <span className={`origin ${g.origin}`}>
-              {g.origin === "ai" ? t(lang, "originAi")
-                : `${t(lang, "originRule")}${g.rule ? ` · ${t(lang, `rule_${g.rule}` as Key)}` : ""}`}
-            </span>
-            <p>{g.description}</p>
-            <span className="rel">{t(lang, "related", { names: [...names, ...g.sources].join(" · ") })}</span>
-          </button>
-        );
-      })}
-    </>
-  );
-}
 
 function Verify({ lang, result, active, onPick }: { lang: Lang; result: Result; active: number | null; onPick: (gid: number) => void }) {
   const { score, results } = result.clarity;

@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from runut.schema import RunutDraft
+from runut.schema import Gap, RunutDraft
 from runut.sop import Sentence
 
 
@@ -47,15 +47,23 @@ def answer_sentence(a: UserAnswer) -> Sentence:
 
 def close_answered(draft: RunutDraft, answers) -> RunutDraft:
     """Mark the gaps that an answer closes. A regenerated model may raise the same
-    gap again (same origin and rule, about the same sentence): that one is closed too."""
+    gap again (same origin and rule, about the same sentence): that one is closed too.
+    It may also drop the gap (the prompt tells it to): then the answered gap is put
+    back, marked, so the user still sees "dijawab J1"."""
     if not answers:
         return draft
-    gaps = []
+    gaps, used = [], set()
     for g in draft.gaps:
         if g.answered_by is None:
             match = next((a for a in answers if a.gap_origin == g.origin and a.gap_rule == g.rule
                           and set(a.gap_sources) & set(g.source_sentences)), None)
             if match:
                 g = g.model_copy(update={"answered_by": match.id})
+        if g.answered_by:
+            used.add(g.answered_by)
         gaps.append(g)
+    for a in answers:
+        if a.id not in used:
+            gaps.append(Gap(description=a.gap_description, source_sentences=list(a.gap_sources),
+                            origin=a.gap_origin, rule=a.gap_rule, answered_by=a.id))
     return draft.model_copy(update={"gaps": gaps})

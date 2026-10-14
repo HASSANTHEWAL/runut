@@ -43,6 +43,14 @@ Verifikasi: the Clarity score and guideline list; click a guideline to
 highlight its elements) → export (BPMN XML with your edits, JSON report).
 Bahasa Indonesia first; English via the toggle.
 
+**Closing gaps.** In the Celah tab, "Buat pertanyaan" turns each open gap
+into a multiple-choice question (2–3 options from the AI, plus "Lainnya" with
+a text box; nothing is pre-selected). An answer is stored as a new source
+sentence J1, J2, … with who and when, and the model is rebuilt from the SOP
+plus the answers: new elements cite the J-IDs, the gap shows "Dijawab · J1",
+and gap rules, repair and Clarity run again (score before → after). The
+answer history is in the JSON report.
+
 For frontend work, run `npm run dev` in `web/` (http://127.0.0.1:5173,
 passes `/api` on to the server above).
 

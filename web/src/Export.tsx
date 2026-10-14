@@ -1,15 +1,15 @@
 import { useMemo, useState } from "react";
 import { t, type Lang } from "./i18n";
 import { renderSvg, svgToPng } from "./image";
-import { applyEdits, buildReport, download, reviewProgress } from "./logic";
+import { applyEdits, buildReport, download, openGaps, reviewProgress } from "./logic";
 import type { Result, Review } from "./types";
 
 interface Props {
   lang: Lang;
   result: Result;
   reviews: Record<string, Review>;
-  gapChecks: boolean[];
-  setGapCheck: (i: number, on: boolean) => void;
+  gapChecks: Record<string, boolean>;
+  setGapCheck: (gapId: string, on: boolean) => void;
 }
 
 function slug(text: string) {
@@ -21,7 +21,8 @@ export function Export({ lang, result, reviews, gapChecks, setGapCheck }: Props)
   const report = buildReport(result, reviews, gapChecks);
   const p = reviewProgress(result, reviews);
   const base = slug(result.process_name ?? result.filename);
-  const open = result.gaps.filter((_, i) => !gapChecks[i]).length;
+  const open = openGaps(result, gapChecks).length;
+  const toConfirm = result.gaps.filter((g) => !g.answered_by);
   const els = Object.values(result.elements);
   const excerpt = xml.split("\n").slice(0, 16).join("\n") + "\n  …";
   const [busy, setBusy] = useState<"svg" | "png" | null>(null);
@@ -89,17 +90,25 @@ export function Export({ lang, result, reviews, gapChecks, setGapCheck }: Props)
             <p className="note">{t(lang, "approveHint")}</p>
           </div>
 
-          {result.gaps.length > 0 && (
+          {toConfirm.length > 0 && (
             <div className="card pad">
               <h2 style={{ margin: 0, fontSize: 22 }}>{t(lang, "beforeApproval")}</h2>
               <div className="checklist">
-                {result.gaps.map((g, i) => (
-                  <label key={i}>
-                    <input type="checkbox" checked={Boolean(gapChecks[i])} onChange={(e) => setGapCheck(i, e.target.checked)} />
+                {toConfirm.map((g) => (
+                  <label key={g.id}>
+                    <input type="checkbox" checked={Boolean(gapChecks[g.id])} onChange={(e) => setGapCheck(g.id, e.target.checked)} />
                     <span>{g.description}</span>
                   </label>
                 ))}
               </div>
+            </div>
+          )}
+          {result.answers.length > 0 && (
+            <div className="card pad">
+              <h2 style={{ margin: 0, fontSize: 22 }}>{t(lang, "historyTitle", { n: result.answers.length })}</h2>
+              <ol className="history-list">
+                {result.answers.map((a) => <li key={a.id}><b>{a.id}</b> · {a.by}: {a.answer}</li>)}
+              </ol>
             </div>
           )}
         </aside>

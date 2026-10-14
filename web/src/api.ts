@@ -34,4 +34,29 @@ export const api = {
     upload("/api/generate", file, { fresh: String(fresh) }).then((r) => json<{ job_id: string }>(r)),
   job: (id: string) => fetch(`/api/jobs/${encodeURIComponent(id)}`).then((r) => json<Job>(r)),
   example: () => fetch("/api/example", { method: "POST", headers: GUARD }).then((r) => json<Job>(r)),
+  questions: (analysisId: string) =>
+    fetch(`/api/analyses/${encodeURIComponent(analysisId)}/questions`, { method: "POST", headers: GUARD })
+      .then((r) => json<{ job_id: string }>(r)),
+  answer: (analysisId: string, body: AnswerBody) =>
+    fetch(`/api/analyses/${encodeURIComponent(analysisId)}/answers`, {
+      method: "POST", headers: { ...GUARD, "Content-Type": "application/json" }, body: JSON.stringify(body),
+    }).then((r) => json<{ job_id: string }>(r)),
 };
+
+export interface AnswerBody {
+  gap_id: string;
+  question: string;
+  answer: string;
+  choice: "option" | "other";
+  by: string;
+}
+
+/** Poll a job once a second until it is done or failed; report each update. */
+export async function waitForJob(id: string, onUpdate: (job: Job) => void): Promise<Job> {
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 1000));
+    const job = await api.job(id);
+    onUpdate(job);
+    if (job.state !== "running") return job;
+  }
+}

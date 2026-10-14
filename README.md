@@ -66,6 +66,13 @@ run on every answer. Answers from different providers are cached separately.
 
 ### claude-code: your Claude subscription, no API key
 
+**This is the provider we use for testing.** It runs on our Claude Pro
+plan, so testing needs no API key and no paid API credits:
+
+```
+RUNUT_PROVIDER=claude-code
+```
+
 `RUNUT_PROVIDER=claude-code` runs the Claude Code CLI in print mode
 (`claude -p --model sonnet --output-format json --json-schema …`) as a
 subprocess, so it uses the plan the CLI is logged in with (e.g. Claude Pro).

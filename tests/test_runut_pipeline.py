@@ -41,7 +41,7 @@ def test_step_details_say_what_happened(tmp_path):
     details = {}
     run_sop(SOP.read_bytes(), filename="reimbursement.txt", settings=SETTINGS, cache_dir=tmp_path,
             draft=ANSWER, on_step=lambda step, phase, detail: details.__setitem__(step, detail) if phase == "done" else None)
-    assert details["read"] == {"sentences": 10}
+    assert details["read"] == {"sentences": 10, "answers": 0}
     # 1 gap from the AI (K6) + 3 from our rules (K8 check, K2 deadline, K7 actor).
     assert details["check"] == {"dropped": 0, "gaps": 4, "gaps_ai": 1, "gaps_rule": 3}
     assert details["draw"]["lanes"] == 3 and details["draw"]["score"] == pytest.approx(92, abs=1)

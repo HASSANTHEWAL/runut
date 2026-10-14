@@ -119,10 +119,10 @@ def cache_key(sentences: list[Sentence], settings: Settings) -> str:
         "system": SYSTEM_PROMPT,
         "schema": RunutDraft.model_json_schema(),
     }
-    return _hash(material)
+    return hash_key(material)
 
 
-def _hash(material: dict) -> str:
+def hash_key(material: dict) -> str:
     return hashlib.sha256(json.dumps(material, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:32]
 
 

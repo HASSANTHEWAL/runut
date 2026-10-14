@@ -20,6 +20,7 @@ from typing import Callable
 
 from clarity.engine import Report, load_config, run_checks
 from clarity.parser import parse_bpmn
+from runut.answers import UserAnswer, answer_sentence, close_answered
 from runut.bpmn import to_bpmn
 from runut.checks import clean
 from runut.gaprules import apply_gap_rules
@@ -44,6 +45,7 @@ class PipelineResult:
     report_before: Report | None = None  # Clarity before the repair loop
     changes: tuple[Change, ...] = ()     # the repair loop's change log
     added: frozenset[str] = frozenset()  # element ids the repair added
+    answers: tuple[UserAnswer, ...] = ()  # the user's answers (J1, J2, ...) the model was built with
 
 
 def process_name(sentences: list[Sentence], filename: str) -> str:
@@ -74,14 +76,33 @@ def run_sop(
     on_step: StepCallback | None = None,
     name: str | None = None,
 ) -> PipelineResult:
-    """Run all four steps. Pass `draft` to use a saved answer instead of the AI."""
-    report = on_step or (lambda step, phase, detail: None)
-
-    report("read", "start", {})
+    """Read the SOP file, then run all steps. Pass `draft` to use a saved answer instead of the AI."""
     sentences = _read(data, filename)
     if not sentences:
         raise RunutError(f"No text found in {filename}.")
-    report("read", "done", {"sentences": len(sentences)})
+    return run_model(sentences, filename=filename, settings=settings, cache_dir=cache_dir, fresh=fresh,
+                     draft=draft, client=client, on_step=on_step, name=name)
+
+
+def run_model(
+    sop_sentences: list[Sentence],
+    *,
+    filename: str,
+    settings: Settings,
+    cache_dir: Path,
+    fresh: bool = False,
+    draft: RunutDraft | None = None,
+    client=None,
+    on_step: StepCallback | None = None,
+    name: str | None = None,
+    answers: list[UserAnswer] | tuple[UserAnswer, ...] = (),
+) -> PipelineResult:
+    """All steps from the SOP sentences plus the user's answers (J1, J2, ...)."""
+    report = on_step or (lambda step, phase, detail: None)
+
+    report("read", "start", {})
+    sentences = [*sop_sentences, *(answer_sentence(a) for a in answers)]
+    report("read", "done", {"sentences": len(sop_sentences), "answers": len(answers)})
 
     report("ai", "start", {"provider": settings.provider, "model": settings.model})
     if draft is not None:
@@ -94,13 +115,14 @@ def run_sop(
     report("check", "start", {})
     cleaned = clean(draft, sentences)
     checked = apply_gap_rules(cleaned.draft, sentences)  # gaps the AI missed
+    checked = close_answered(checked, answers)           # gaps the user answered
     gaps = checked.gaps
     report("check", "done", {"dropped": len(cleaned.dropped), "gaps": len(gaps),
                              "gaps_ai": sum(g.origin == "ai" for g in gaps),
                              "gaps_rule": sum(g.origin == "rule" for g in gaps)})
 
     report("draw", "start", {})
-    title = name or process_name(sentences, filename)
+    title = name or process_name(sop_sentences, filename)
     config = load_config()
     xml = to_bpmn(checked, sentences, process_name=title)
     before = run_checks(parse_bpmn(xml.encode()), config)
@@ -110,14 +132,15 @@ def run_sop(
     fixed = repair(checked)
     final, after, changes, added = checked, before, (), frozenset()
     if fixed.draft is not checked:
-        fixed_xml = to_bpmn(fixed.draft, sentences, process_name=title)
+        fixed_draft = close_answered(fixed.draft, answers)
+        fixed_xml = to_bpmn(fixed_draft, sentences, process_name=title)
         fixed_report = run_checks(parse_bpmn(fixed_xml.encode()), config)
         # Safety net: a repair must never make the model score worse.
         if (fixed_report.score.value or 0) >= (before.score.value or 0):
-            final, xml, after = fixed.draft, fixed_xml, fixed_report
+            final, xml, after = fixed_draft, fixed_xml, fixed_report
             changes, added = tuple(fixed.changes), frozenset(fixed.added)
     report("repair", "done", {"changes": len(changes), "before": before.score.rounded, "after": after.score.rounded})
 
     return PipelineResult(sentences=sentences, draft=final, dropped=cleaned.dropped, bpmn_xml=xml,
                           report=after, process_name=title, used=used,
-                          report_before=before, changes=changes, added=added)
+                          report_before=before, changes=changes, added=added, answers=tuple(answers))

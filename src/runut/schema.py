@@ -59,6 +59,8 @@ class Gap(BaseModel):
     # who found the gap ("ai" or "rule") and which rule did.
     origin: SkipJsonSchema[Literal["ai", "rule"]] = "ai"
     rule: SkipJsonSchema[str | None] = None
+    # The user's answer that closed this gap ("J1"), or None while it is open.
+    answered_by: SkipJsonSchema[str | None] = None
 
 
 class RunutDraft(BaseModel):

@@ -1,0 +1,540 @@
+{
+  "actors": [
+    "Pemohon",
+    "Kepala Unit",
+    "Bagian Pengadaan",
+    "Direktur Keuangan",
+    "Pemasok",
+    "Bagian Gudang",
+    "Bagian Keuangan"
+  ],
+  "tasks": [
+    {
+      "id": "T_Isi",
+      "name": "Mengisi Formulir Permintaan Barang",
+      "actor": "Pemohon",
+      "source_sentences": [
+        "K5"
+      ],
+      "actor_inferred": false
+    },
+    {
+      "id": "T_Kirim",
+      "name": "Mengirim Formulir ke Kepala Unit",
+      "actor": "Pemohon",
+      "source_sentences": [
+        "K5"
+      ],
+      "actor_inferred": false
+    },
+    {
+      "id": "T_Nilai",
+      "name": "Menilai Kesesuaian Anggaran",
+      "actor": "Kepala Unit",
+      "source_sentences": [
+        "K6",
+        "K7"
+      ],
+      "actor_inferred": false
+    },
+    {
+      "id": "T_Tolak",
+      "name": "Menolak Permintaan",
+      "actor": "Kepala Unit",
+      "source_sentences": [
+        "K8"
+      ],
+      "actor_inferred": false
+    },
+    {
+      "id": "T_BeritahuTolak",
+      "name": "Memberi Tahu Pemohon Penolakan",
+      "actor": "Kepala Unit",
+      "source_sentences": [
+        "K8"
+      ],
+      "actor_inferred": false
+    },
+    {
+      "id": "T_Teruskan",
+      "name": "Meneruskan Permintaan ke Pengadaan",
+      "actor": "Kepala Unit",
+      "source_sentences": [
+        "K9"
+      ],
+      "actor_inferred": false
+    },
+    {
+      "id": "T_MintaTawar",
+      "name": "Meminta Penawaran Harga",
+      "actor": "Bagian Pengadaan",
+      "source_sentences": [
+        "K10",
+        "K11"
+      ],
+      "actor_inferred": false
+    },
+    {
+      "id": "T_Bandingkan",
+      "name": "Membandingkan Semua Penawaran",
+      "actor": "Bagian Pengadaan",
+      "source_sentences": [
+        "K12"
+      ],
+      "actor_inferred": false
+    },
+    {
+      "id": "T_Pilih",
+      "name": "Memilih Pemasok Terbaik",
+      "actor": "Bagian Pengadaan",
+      "source_sentences": [
+        "K12"
+      ],
+      "actor_inferred": false
+    },
+    {
+      "id": "T_Setuju",
+      "name": "Menyetujui Pemasok Terpilih",
+      "actor": "Direktur Keuangan",
+      "source_sentences": [
+        "K13"
+      ],
+      "actor_inferred": false
+    },
+    {
+      "id": "T_KirimSP",
+      "name": "Mengirim Surat Pesanan",
+      "actor": "Bagian Pengadaan",
+      "source_sentences": [
+        "K14"
+      ],
+      "actor_inferred": false
+    },
+    {
+      "id": "T_KirimBarang",
+      "name": "Mengirim Barang",
+      "actor": "Pemasok",
+      "source_sentences": [
+        "K15"
+      ],
+      "actor_inferred": false
+    },
+    {
+      "id": "T_Teguran",
+      "name": "Mengirim Surat Teguran",
+      "actor": "Bagian Pengadaan",
+      "source_sentences": [
+        "K16"
+      ],
+      "actor_inferred": false
+    },
+    {
+      "id": "T_Periksa",
+      "name": "Memeriksa Jumlah dan Kondisi Barang",
+      "actor": "Bagian Gudang",
+      "source_sentences": [
+        "K17"
+      ],
+      "actor_inferred": false
+    },
+    {
+      "id": "T_Bayar",
+      "name": "Membayar Tagihan Pemasok",
+      "actor": "Bagian Keuangan",
+      "source_sentences": [
+        "K18"
+      ],
+      "actor_inferred": false
+    },
+    {
+      "id": "T_Catat",
+      "name": "Mencatat Barang ke Inventaris",
+      "actor": "Bagian Gudang",
+      "source_sentences": [
+        "K18"
+      ],
+      "actor_inferred": false
+    },
+    {
+      "id": "T_BeritahuSiap",
+      "name": "Memberi Tahu Barang Siap Diambil",
+      "actor": "Bagian Pengadaan",
+      "source_sentences": [
+        "K19"
+      ],
+      "actor_inferred": false
+    },
+    {
+      "id": "T_Arsip",
+      "name": "Mengarsipkan Dokumen Pengadaan",
+      "actor": "Bagian Pengadaan",
+      "source_sentences": [
+        "K20"
+      ],
+      "actor_inferred": false
+    }
+  ],
+  "gateways": [
+    {
+      "id": "G_Sesuai",
+      "kind": "exclusive",
+      "question": "Apakah permintaan sesuai anggaran unit?",
+      "source_sentences": [
+        "K6",
+        "K8",
+        "K9"
+      ]
+    },
+    {
+      "id": "G_JoinTawar",
+      "kind": "exclusive",
+      "question": "",
+      "source_sentences": [
+        "K11"
+      ]
+    },
+    {
+      "id": "G_Cukup",
+      "kind": "exclusive",
+      "question": "Apakah penawaran yang masuk kurang dari tiga?",
+      "source_sentences": [
+        "K11"
+      ]
+    },
+    {
+      "id": "G_Nilai",
+      "kind": "exclusive",
+      "question": "Apakah nilai pengadaan lebih dari Rp 50.000.000?",
+      "source_sentences": [
+        "K13"
+      ]
+    },
+    {
+      "id": "G_JoinSetuju",
+      "kind": "exclusive",
+      "question": "",
+      "source_sentences": [
+        "K13"
+      ]
+    },
+    {
+      "id": "G_Terlambat",
+      "kind": "exclusive",
+      "question": "Apakah barang terlambat?",
+      "source_sentences": [
+        "K15",
+        "K16"
+      ]
+    },
+    {
+      "id": "G_JoinTerlambat",
+      "kind": "exclusive",
+      "question": "",
+      "source_sentences": [
+        "K16"
+      ]
+    },
+    {
+      "id": "G_ParSplit",
+      "kind": "parallel",
+      "question": "",
+      "source_sentences": [
+        "K18"
+      ]
+    },
+    {
+      "id": "G_ParJoin",
+      "kind": "parallel",
+      "question": "",
+      "source_sentences": [
+        "K19"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "E_Mulai",
+      "kind": "start",
+      "name": "Kebutuhan barang kantor muncul",
+      "source_sentences": [
+        "K3",
+        "K5"
+      ]
+    },
+    {
+      "id": "E_Ditolak",
+      "kind": "end",
+      "name": "Permintaan ditolak",
+      "source_sentences": [
+        "K8"
+      ]
+    },
+    {
+      "id": "E_Selesai",
+      "kind": "end",
+      "name": "Pengadaan selesai dan diarsipkan",
+      "source_sentences": [
+        "K20"
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "source": "E_Mulai",
+      "target": "T_Isi",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_Isi",
+      "target": "T_Kirim",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_Kirim",
+      "target": "T_Nilai",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_Nilai",
+      "target": "G_Sesuai",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "G_Sesuai",
+      "target": "T_Tolak",
+      "label": "Tidak",
+      "is_default": false
+    },
+    {
+      "source": "G_Sesuai",
+      "target": "T_Teruskan",
+      "label": "Ya",
+      "is_default": true
+    },
+    {
+      "source": "T_Tolak",
+      "target": "T_BeritahuTolak",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_BeritahuTolak",
+      "target": "E_Ditolak",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_Teruskan",
+      "target": "G_JoinTawar",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "G_JoinTawar",
+      "target": "T_MintaTawar",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_MintaTawar",
+      "target": "G_Cukup",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "G_Cukup",
+      "target": "G_JoinTawar",
+      "label": "Ya",
+      "is_default": false
+    },
+    {
+      "source": "G_Cukup",
+      "target": "T_Bandingkan",
+      "label": "Tidak",
+      "is_default": true
+    },
+    {
+      "source": "T_Bandingkan",
+      "target": "T_Pilih",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_Pilih",
+      "target": "G_Nilai",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "G_Nilai",
+      "target": "T_Setuju",
+      "label": "Ya",
+      "is_default": false
+    },
+    {
+      "source": "G_Nilai",
+      "target": "G_JoinSetuju",
+      "label": "Tidak",
+      "is_default": true
+    },
+    {
+      "source": "T_Setuju",
+      "target": "G_JoinSetuju",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "G_JoinSetuju",
+      "target": "T_KirimSP",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_KirimSP",
+      "target": "T_KirimBarang",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_KirimBarang",
+      "target": "G_Terlambat",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "G_Terlambat",
+      "target": "T_Teguran",
+      "label": "Ya",
+      "is_default": false
+    },
+    {
+      "source": "G_Terlambat",
+      "target": "G_JoinTerlambat",
+      "label": "Tidak",
+      "is_default": true
+    },
+    {
+      "source": "T_Teguran",
+      "target": "G_JoinTerlambat",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "G_JoinTerlambat",
+      "target": "T_Periksa",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_Periksa",
+      "target": "G_ParSplit",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "G_ParSplit",
+      "target": "T_Bayar",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "G_ParSplit",
+      "target": "T_Catat",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_Bayar",
+      "target": "G_ParJoin",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_Catat",
+      "target": "G_ParJoin",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "G_ParJoin",
+      "target": "T_BeritahuSiap",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_BeritahuSiap",
+      "target": "T_Arsip",
+      "label": "",
+      "is_default": false
+    },
+    {
+      "source": "T_Arsip",
+      "target": "E_Selesai",
+      "label": "",
+      "is_default": false
+    }
+  ],
+  "gaps": [
+    {
+      "description": "SOP tidak menyebut langkah lanjutan setelah permintaan ditolak (misalnya apakah Pemohon dapat mengajukan ulang).",
+      "source_sentences": [
+        "K8"
+      ],
+      "origin": "ai",
+      "rule": null
+    },
+    {
+      "description": "SOP tidak menyebut apa yang terjadi jika Direktur Keuangan tidak menyetujui pemasok yang dipilih.",
+      "source_sentences": [
+        "K13"
+      ],
+      "origin": "ai",
+      "rule": null
+    },
+    {
+      "description": "SOP tidak menyebut pelaksana pengiriman Surat Pesanan (kalimat pasif); diasumsikan Bagian Pengadaan.",
+      "source_sentences": [
+        "K14"
+      ],
+      "origin": "ai",
+      "rule": null
+    },
+    {
+      "description": "SOP tidak menyebut tindak lanjut setelah surat teguran dikirim, misalnya batas waktu tambahan atau sanksi.",
+      "source_sentences": [
+        "K16"
+      ],
+      "origin": "ai",
+      "rule": null
+    },
+    {
+      "description": "SOP tidak menyebut apa yang dilakukan jika jumlah atau kondisi barang tidak sesuai hasil pemeriksaan.",
+      "source_sentences": [
+        "K17"
+      ],
+      "origin": "ai",
+      "rule": null
+    },
+    {
+      "description": "SOP tidak menyebut pelaksana pengarsipan dokumen pengadaan (kalimat pasif); diasumsikan Bagian Pengadaan sebagai pemilik proses.",
+      "source_sentences": [
+        "K20",
+        "K2"
+      ],
+      "origin": "ai",
+      "rule": null
+    },
+    {
+      "description": "SOP tidak menyebut batas jumlah pengulangan permintaan penawaran jika penawaran tetap kurang dari tiga.",
+      "source_sentences": [
+        "K11"
+      ],
+      "origin": "ai",
+      "rule": null
+    }
+  ]
+}

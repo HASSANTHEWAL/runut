@@ -215,3 +215,11 @@ def test_time_words_match_whole_words_only():
     )
     # "Template related?" contains "late" inside other words: not a decision about time.
     assert late_sources(apply_gap_rules(d, s)) == [["K1"]]
+
+
+def test_the_real_pengadaan_run_now_keeps_the_k7_gap():
+    # The real claude-code (sonnet) answer where the bug was seen: its only time
+    # decision, "Apakah barang terlambat?", belongs to K15/K16, so K7 must stay a gap.
+    draft = RunutDraft.model_validate_json((SOP_DIR / "pengadaan-barang.answer.claude-code.json").read_text())
+    d = apply_gap_rules(clean(draft, PENGADAAN).draft, PENGADAAN)
+    assert late_sources(d) == [["K7"]]

@@ -24,7 +24,7 @@ import tempfile
 
 from pydantic import ValidationError
 
-from runut.answer import Answer, RunutError
+from runut.answer import DEFAULT_TIMEOUT, Answer, RunutError
 from runut.progress import waiting
 from runut.schema import RunutDraft
 
@@ -77,7 +77,7 @@ def _answer_json(envelope: dict):
                          "Nothing was saved; run again to ask once more.") from exc
 
 
-def ask(client, *, system: str, prompt: str, model: str, timeout: float = 90) -> Answer:
+def ask(client, *, system: str, prompt: str, model: str, timeout: float = DEFAULT_TIMEOUT) -> Answer:
     schema = json.dumps(RunutDraft.model_json_schema(), ensure_ascii=False)
     env = {k: v for k, v in os.environ.items() if k not in HIDDEN_ENV}
     with tempfile.TemporaryDirectory(prefix="runut-cc-") as empty:

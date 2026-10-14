@@ -118,7 +118,7 @@ class APITimeoutError(Exception):
 
 
 def test_time_limit_is_a_clear_error_not_a_hang(sentences, tmp_path):
-    with pytest.raises(RunutError, match="within 90 s"):
+    with pytest.raises(RunutError, match="within 240 s"):
         generate_draft(sentences, settings=GEMINI, cache_dir=tmp_path, client=FakeGemini(APITimeoutError()))
     assert not list(tmp_path.glob("*.json"))
 

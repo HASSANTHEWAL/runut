@@ -7,6 +7,11 @@ from dataclasses import dataclass
 from runut.schema import RunutDraft
 
 
+# Seconds one AI call may take (RUNUT_TIMEOUT). A full SOP answer can take
+# several minutes; a stuck call still stops with a message instead of hanging.
+DEFAULT_TIMEOUT = 240
+
+
 class RunutError(Exception):
     """Generation failed; the message says why and what to do."""
 

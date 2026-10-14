@@ -59,7 +59,7 @@ Set these in `.env`:
 | `RUNUT_MODEL` | a model of that provider | `claude-sonnet-5-5` / `gemini-3.6-flash` / `sonnet` |
 | `ANTHROPIC_API_KEY` | your Claude API key | needed for `anthropic` |
 | `GEMINI_API_KEY` | your Google AI Studio key | needed for `gemini` |
-| `RUNUT_TIMEOUT` | seconds for one AI call | `90` |
+| `RUNUT_TIMEOUT` | seconds for one AI call | `240` |
 
 All providers answer in the same schema, and the same checks and gap rules
 run on every answer. Answers from different providers are cached separately.

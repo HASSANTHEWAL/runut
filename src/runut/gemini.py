@@ -21,7 +21,7 @@ from typing import Callable
 
 from pydantic import ValidationError
 
-from runut.answer import Answer, RunutError
+from runut.answer import DEFAULT_TIMEOUT, Answer, RunutError
 from runut.progress import waiting
 from runut.schema import RunutDraft
 
@@ -101,7 +101,7 @@ def _explain(exc: Exception, model: str, timeout: float) -> RunutError:
     return RunutError(f"Could not reach the Gemini API ({type(exc).__name__}). Check the internet connection.")
 
 
-def ask(client, *, system: str, prompt: str, model: str, timeout: float = 90,
+def ask(client, *, system: str, prompt: str, model: str, timeout: float = DEFAULT_TIMEOUT,
         sleep: Callable[[float], None] = time.sleep) -> Answer:
     try:
         try:

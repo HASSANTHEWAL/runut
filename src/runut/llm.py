@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
-from runut.answer import RunutError
+from runut.answer import DEFAULT_TIMEOUT, RunutError
 from runut.schema import RunutDraft
 from runut.sop import Sentence
 
@@ -31,7 +31,6 @@ __all__ = ["RunutError", "Settings", "settings_from_env", "cache_key", "generate
 DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5", "gemini": "gemini-3.6-flash", "claude-code": "sonnet"}
 DEFAULT_PROVIDER = "anthropic"
 DEFAULT_EFFORT = "high"
-DEFAULT_TIMEOUT = 90  # seconds: a stuck call stops with a message instead of hanging
 DEFAULT_CACHE_DIR = Path(".runut-cache")
 
 SYSTEM_PROMPT = """\
@@ -66,7 +65,7 @@ class Settings:
     provider: str  # "anthropic" | "gemini" | "claude-code"
     model: str
     effort: str    # Claude only
-    timeout: float = 90.0  # seconds for one AI call (RUNUT_TIMEOUT)
+    timeout: float = DEFAULT_TIMEOUT  # seconds for one AI call (RUNUT_TIMEOUT)
 
 
 def settings_from_env() -> Settings:
@@ -79,7 +78,7 @@ def settings_from_env() -> Settings:
     try:
         timeout = float(os.environ.get("RUNUT_TIMEOUT") or DEFAULT_TIMEOUT)
     except ValueError:
-        raise RunutError("RUNUT_TIMEOUT must be a number of seconds, e.g. 90.") from None
+        raise RunutError("RUNUT_TIMEOUT must be a number of seconds, e.g. 240.") from None
     return Settings(provider=provider, model=model,
                     effort=os.environ.get("RUNUT_EFFORT") or DEFAULT_EFFORT, timeout=timeout)
 

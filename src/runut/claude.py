@@ -13,7 +13,7 @@ import os
 import anthropic
 from pydantic import ValidationError
 
-from runut.answer import Answer, RunutError
+from runut.answer import DEFAULT_TIMEOUT, Answer, RunutError
 from runut.progress import waiting
 from runut.schema import RunutDraft
 
@@ -30,7 +30,7 @@ def make_client(*, timeout: float):
     return anthropic.Anthropic(timeout=timeout)
 
 
-def ask(client, *, system: str, prompt: str, model: str, effort: str, timeout: float = 90) -> Answer:
+def ask(client, *, system: str, prompt: str, model: str, effort: str, timeout: float = DEFAULT_TIMEOUT) -> Answer:
     try:
         with waiting("Claude", limit=timeout):
             response = client.messages.parse(

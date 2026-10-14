@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from runut.schema import RunutDraft
+from pydantic import BaseModel
 
 
 # Seconds one AI call may take (RUNUT_TIMEOUT). A full SOP answer can take
@@ -18,7 +18,7 @@ class RunutError(Exception):
 
 @dataclass(frozen=True)
 class Answer:
-    draft: RunutDraft
+    draft: BaseModel  # the parsed answer: a RunutDraft, or another output model (e.g. gap questions)
     model: str
     request_id: str | None
     input_tokens: int | None

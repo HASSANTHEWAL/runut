@@ -19,7 +19,7 @@ import sys
 import time
 from typing import Callable
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from runut.answer import DEFAULT_TIMEOUT, Answer, RunutError
 from runut.progress import waiting
@@ -72,13 +72,13 @@ def _suggested_wait(exc: Exception) -> float | None:
     return None
 
 
-def _call(client, *, system: str, prompt: str, model: str):
+def _call(client, *, system: str, prompt: str, model: str, output: type[BaseModel] = RunutDraft):
     return client.interactions.create(
         model=model,
         input=prompt,
         system_instruction=system,
         response_format={"type": "text", "mime_type": "application/json",
-                         "schema": RunutDraft.model_json_schema()},
+                         "schema": output.model_json_schema()},
         store=False,
     )
 
@@ -102,11 +102,11 @@ def _explain(exc: Exception, model: str, timeout: float) -> RunutError:
 
 
 def ask(client, *, system: str, prompt: str, model: str, timeout: float = DEFAULT_TIMEOUT,
-        sleep: Callable[[float], None] = time.sleep) -> Answer:
+        sleep: Callable[[float], None] = time.sleep, output: type[BaseModel] = RunutDraft) -> Answer:
     try:
         try:
             with waiting("Gemini", limit=timeout):
-                interaction = _call(client, system=system, prompt=prompt, model=model)
+                interaction = _call(client, system=system, prompt=prompt, model=model, output=output)
         except Exception as exc:
             if _status(exc) != 429:
                 raise
@@ -122,7 +122,7 @@ def ask(client, *, system: str, prompt: str, model: str, timeout: float = DEFAUL
             sleep(wait)
             try:
                 with waiting("Gemini", limit=timeout):
-                    interaction = _call(client, system=system, prompt=prompt, model=model)
+                    interaction = _call(client, system=system, prompt=prompt, model=model, output=output)
             except Exception as again:
                 if _status(again) == 429:
                     raise RunutError(
@@ -140,7 +140,7 @@ def ask(client, *, system: str, prompt: str, model: str, timeout: float = DEFAUL
         problems = "; ".join(str(e) for e in (getattr(interaction, "errors", None) or []))
         raise RunutError(f"Gemini did not finish (status: {interaction.status}). {problems}".strip())
     try:
-        draft = RunutDraft.model_validate_json(interaction.output_text or "")
+        draft = output.model_validate_json(interaction.output_text or "")
     except ValidationError as exc:
         raise RunutError(f"The Gemini answer did not match the schema: {exc.error_count()} problem(s).") from exc
     usage = getattr(interaction, "usage", None)

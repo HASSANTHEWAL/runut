@@ -22,7 +22,7 @@ import shutil
 import subprocess
 import tempfile
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from runut.answer import DEFAULT_TIMEOUT, Answer, RunutError
 from runut.progress import waiting
@@ -77,8 +77,9 @@ def _answer_json(envelope: dict):
                          "Nothing was saved; run again to ask once more.") from exc
 
 
-def ask(client, *, system: str, prompt: str, model: str, timeout: float = DEFAULT_TIMEOUT) -> Answer:
-    schema = json.dumps(RunutDraft.model_json_schema(), ensure_ascii=False)
+def ask(client, *, system: str, prompt: str, model: str, timeout: float = DEFAULT_TIMEOUT,
+        output: type[BaseModel] = RunutDraft) -> Answer:
+    schema = json.dumps(output.model_json_schema(), ensure_ascii=False)
     env = {k: v for k, v in os.environ.items() if k not in HIDDEN_ENV}
     with tempfile.TemporaryDirectory(prefix="runut-cc-") as empty:
         try:
@@ -105,7 +106,7 @@ def ask(client, *, system: str, prompt: str, model: str, timeout: float = DEFAUL
         raise RunutError(f"Claude Code reported an error: {message}.{hint}")
 
     try:
-        draft = RunutDraft.model_validate(_answer_json(envelope))
+        draft = output.model_validate(_answer_json(envelope))
     except ValidationError as exc:
         first = exc.errors()[0]
         where = ".".join(str(p) for p in first["loc"])

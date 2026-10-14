@@ -23,6 +23,8 @@ from pathlib import Path
 from typing import Callable
 
 from runut.answer import DEFAULT_TIMEOUT, RunutError
+from pydantic import BaseModel
+
 from runut.schema import RunutDraft
 from runut.sop import Sentence
 
@@ -91,9 +93,20 @@ def _model_fits(provider: str, model: str) -> bool:
     return model.startswith({"anthropic": "claude-", "gemini": "gemini-"}[provider])
 
 
+ANSWERS_NOTE = """\
+Sentences J1, J2, ... are the process owner's answers to gaps that the SOP left
+open. Use them exactly like SOP sentences: model what they say, and cite their
+IDs on every element that comes from them. Do not report a gap that one of
+them answers."""
+
+
 def build_prompt(sentences: list[Sentence]) -> str:
     lines = "\n".join(f"{s.id}: {s.text}" for s in sentences)
-    return f"SOP sentences:\n\n{lines}"
+    prompt = f"SOP sentences:\n\n{lines}"
+    # Only when there are user answers (J...), so plain SOP prompts never change.
+    if any(s.id.startswith("J") for s in sentences):
+        prompt += f"\n\n{ANSWERS_NOTE}"
+    return prompt
 
 
 def cache_key(sentences: list[Sentence], settings: Settings) -> str:
@@ -106,43 +119,49 @@ def cache_key(sentences: list[Sentence], settings: Settings) -> str:
         "system": SYSTEM_PROMPT,
         "schema": RunutDraft.model_json_schema(),
     }
+    return _hash(material)
+
+
+def _hash(material: dict) -> str:
     return hashlib.sha256(json.dumps(material, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:32]
 
 
-def generate_draft(
-    sentences: list[Sentence],
+def ask_structured(
     *,
+    output: type[BaseModel],
+    system: str,
+    prompt: str,
+    key: str,
     settings: Settings,
     cache_dir: Path = DEFAULT_CACHE_DIR,
     client=None,
     fresh: bool = False,
     sleep: Callable[[float], None] = time.sleep,
-) -> tuple[RunutDraft, bool]:
-    """Return (draft, came_from_cache)."""
-    key = cache_key(sentences, settings)
+) -> tuple[BaseModel, bool]:
+    """Ask the configured provider for `output`, with the answer cache. Return (answer, came_from_cache)."""
     path = Path(cache_dir) / f"{key}.json"
     if not fresh and path.exists():
         saved = json.loads(path.read_text(encoding="utf-8"))
-        return RunutDraft.model_validate(saved["answer"]), True
+        return output.model_validate(saved["answer"]), True
 
-    prompt = build_prompt(sentences)
     if settings.provider == "claude-code":
         from runut import claude_code
 
         answer = claude_code.ask(client or claude_code.make_client(timeout=settings.timeout),
-                                 system=SYSTEM_PROMPT, prompt=prompt, model=settings.model,
-                                 timeout=settings.timeout)
+                                 system=system, prompt=prompt, model=settings.model,
+                                 timeout=settings.timeout, output=output)
     elif settings.provider == "gemini":
         from runut import gemini
 
-        answer = gemini.ask(client or gemini.make_client(timeout=settings.timeout), system=SYSTEM_PROMPT,
-                            prompt=prompt, model=settings.model, timeout=settings.timeout, sleep=sleep)
+        answer = gemini.ask(client or gemini.make_client(timeout=settings.timeout), system=system,
+                            prompt=prompt, model=settings.model, timeout=settings.timeout, sleep=sleep,
+                            output=output)
     else:
         from runut import claude
 
-        answer = claude.ask(client or claude.make_client(timeout=settings.timeout), system=SYSTEM_PROMPT,
+        answer = claude.ask(client or claude.make_client(timeout=settings.timeout), system=system,
                             prompt=prompt, model=settings.model, effort=settings.effort,
-                            timeout=settings.timeout)
+                            timeout=settings.timeout, output=output)
 
     record = {
         "key": key,
@@ -159,3 +178,18 @@ def generate_draft(
     tmp.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
     tmp.replace(path)  # atomic: a crash never leaves half a file in the cache
     return answer.draft, False
+
+
+def generate_draft(
+    sentences: list[Sentence],
+    *,
+    settings: Settings,
+    cache_dir: Path = DEFAULT_CACHE_DIR,
+    client=None,
+    fresh: bool = False,
+    sleep: Callable[[float], None] = time.sleep,
+) -> tuple[RunutDraft, bool]:
+    """Return (draft, came_from_cache)."""
+    return ask_structured(output=RunutDraft, system=SYSTEM_PROMPT, prompt=build_prompt(sentences),
+                          key=cache_key(sentences, settings), settings=settings, cache_dir=cache_dir,
+                          client=client, fresh=fresh, sleep=sleep)

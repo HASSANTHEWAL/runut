@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 
 import anthropic
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from runut.answer import DEFAULT_TIMEOUT, Answer, RunutError
 from runut.progress import waiting
@@ -30,7 +30,8 @@ def make_client(*, timeout: float):
     return anthropic.Anthropic(timeout=timeout)
 
 
-def ask(client, *, system: str, prompt: str, model: str, effort: str, timeout: float = DEFAULT_TIMEOUT) -> Answer:
+def ask(client, *, system: str, prompt: str, model: str, effort: str, timeout: float = DEFAULT_TIMEOUT,
+        output: type[BaseModel] = RunutDraft) -> Answer:
     try:
         with waiting("Claude", limit=timeout):
             response = client.messages.parse(
@@ -38,7 +39,7 @@ def ask(client, *, system: str, prompt: str, model: str, effort: str, timeout: f
                 max_tokens=MAX_TOKENS,
                 system=system,
                 messages=[{"role": "user", "content": prompt}],
-                output_format=RunutDraft,
+                output_format=output,
                 output_config={"effort": effort},
             )
     except anthropic.AuthenticationError as exc:

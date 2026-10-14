@@ -85,8 +85,8 @@ export function buildReport(result: Result, reviews: Record<string, Review>, gap
 }
 
 /** Save text as a file in the browser. */
-export function download(name: string, text: string, type: string) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
+export function download(name: string, content: string | Blob, type: string) {
+  const url = URL.createObjectURL(content instanceof Blob ? content : new Blob([content], { type }));
   const a = document.createElement("a");
   a.href = url;
   a.download = name;

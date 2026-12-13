@@ -28,6 +28,8 @@ export function App() {
     api.config().then(setConfig).catch((e: Error) => setError(e.message));
   }, []);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  // A new screen starts at the top (the browser kept the old screen's scroll).
+  useEffect(() => { window.scrollTo(0, 0); }, [screen]);
 
   const stopPolling = () => { if (poll.current) window.clearInterval(poll.current); poll.current = null; };
   useEffect(() => stopPolling, []);

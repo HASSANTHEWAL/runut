@@ -262,6 +262,13 @@ h1 { font-size: 46px; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 18
 
 /* Diagram: fit button over the canvas */
 .canvas-wrap { position: relative; }
-.canvas-wrap .fit { position: absolute; top: 10px; right: 10px; background: #fff; border: 1px solid var(--line-strong); border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--teal); }
-.canvas-wrap .fit:hover { border-color: var(--teal); }
+.zoombar { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
+.zoombar button { background: #fff; border: 1px solid var(--line-strong); border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--teal); min-width: 34px; }
+.zoombar button:hover { border-color: var(--teal); }
+.zoombar .expand { background: var(--teal); color: #fff; border-color: var(--teal); }
+/* "Perbesar": the diagram fills the window; the side panel stays on top, to its right */
+.canvas-wrap.big { position: fixed; z-index: 50; top: 16px; bottom: 16px; left: 16px; right: 494px; background: #fff; border-radius: 12px; box-shadow: 0 0 0 100vmax rgba(20, 24, 31, .45); }
+.canvas-wrap.big .canvas { height: 100%; }
+.side { z-index: 60; }
+@media (max-width: 1100px) { .canvas-wrap.big { right: 16px; } }
 .zoom-hint { margin: 8px 0 0; font-size: 13px; }

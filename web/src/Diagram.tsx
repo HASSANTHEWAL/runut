@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import NavigatedViewer from "bpmn-js/lib/NavigatedViewer";
 import "bpmn-js/dist/assets/diagram-js.css";
 import "bpmn-js/dist/assets/bpmn-js.css";
@@ -12,14 +12,14 @@ interface Props {
   addedIds: string[];
   reviews: Record<string, Review>;
   onSelect: (id: string | null) => void;
-  fitLabel: string; // "Pas ke layar"
+  labels: { fit: string; zoomIn: string; zoomOut: string; expand: string; close: string };
 }
 
 // Elements a consultant can click: flow nodes, not pools, lanes or arrows.
 const CLICKABLE = /Task$|task$|Gateway$|Event$|SubProcess$|CallActivity$/;
 const MARKERS = ["m-selected", "m-accepted", "m-rejected", "m-violated", "m-needs_review", "m-respected", "m-gap-hit", "m-added"];
 
-export function Diagram({ xml, selected, highlight, gapIds, addedIds, reviews, onSelect, fitLabel }: Props) {
+export function Diagram({ xml, selected, highlight, gapIds, addedIds, reviews, onSelect, labels }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<NavigatedViewer | null>(null);
   const onSelectRef = useRef(onSelect);
@@ -27,7 +27,21 @@ export function Diagram({ xml, selected, highlight, gapIds, addedIds, reviews, o
   const imported = useRef(0); // bumps after each import, so markers are re-applied
 
   // Fit the whole diagram into the box.
-  const fit = () => viewer.current?.get<any>("canvas").zoom("fit-viewport", "auto");
+  const fit = () => {
+    const canvas = viewer.current?.get<any>("canvas");
+    canvas?.resized(); // the box may have changed size (Perbesar): forget the cached one
+    canvas?.zoom("fit-viewport", "auto");
+  };
+  const step = (delta: number) => viewer.current?.get<any>("zoomScroll").stepZoom(delta);
+  // "Perbesar": the diagram fills the window (beside the side panel); Esc closes it.
+  const [big, setBig] = useState(false);
+  useEffect(() => {
+    requestAnimationFrame(() => { if (imported.current > 0) fit(); });
+    if (!big) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setBig(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [big]);
 
   useEffect(() => {
     const v = new NavigatedViewer({ container: host.current! });
@@ -91,9 +105,16 @@ export function Diagram({ xml, selected, highlight, gapIds, addedIds, reviews, o
   useEffect(paint, [selected, highlight, gapIds, addedIds, reviews]);
 
   return (
-    <div className="canvas-wrap">
+    <div className={`canvas-wrap${big ? " big" : ""}`}>
       <div className="canvas" ref={host} />
-      <button className="fit" onClick={fit} title={fitLabel}>{fitLabel}</button>
+      <div className="zoombar" role="toolbar">
+        <button onClick={() => step(1)} title={labels.zoomIn} aria-label={labels.zoomIn}>+</button>
+        <button onClick={() => step(-1)} title={labels.zoomOut} aria-label={labels.zoomOut}>−</button>
+        <button onClick={fit} title={labels.fit}>{labels.fit}</button>
+        <button className="expand" onClick={() => setBig(!big)} aria-pressed={big}>
+          {big ? labels.close : labels.expand}
+        </button>
+      </div>
     </div>
   );
 }

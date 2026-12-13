@@ -276,3 +276,9 @@ h1 { font-size: 46px; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 18
 /* Verifikasi: problems first */
 .glist-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 4px; }
 .glist-head .note { font-weight: 600; color: var(--ink); }
+
+/* Bukti: guided review */
+.review-head { display: grid; gap: 10px; margin-bottom: 26px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.review-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 600; }
+.review-head .decision { margin: 4px 0 0; }
+.review-line .btn { white-space: nowrap; flex: none; }

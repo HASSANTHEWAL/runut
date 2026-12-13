@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEdits, buildReport, categoryScores, elementsForGap, gapElementIds, groupGuidelines, openGaps, reviewProgress } from "./logic";
+import { applyEdits, buildReport, categoryScores, elementsForGap, gapElementIds, groupGuidelines, nextUnreviewed, openGaps, reviewProgress } from "./logic";
 import { STRINGS } from "./i18n";
 import type { GuidelineResult, Result, Review } from "./types";
 
@@ -129,5 +129,20 @@ describe("guideline list", () => {
   it("shows only violated and needs-review rows when asked, and drops empty categories", () => {
     const groups = groupGuidelines(rows, true);
     expect(groups.map(([c, rs]) => [c, rs.map((r) => r.gid)])).toEqual([["General", [2]], ["Notation", [4]]]);
+  });
+});
+
+describe("next element to review", () => {
+  it("goes to the next unreviewed element after the current one, wrapping round", () => {
+    const r = result();
+    expect(nextUnreviewed(r, {}, null)).toBe("T1");
+    expect(nextUnreviewed(r, {}, "T1")).toBe("T2");
+    expect(nextUnreviewed(r, { T1: { decision: "accepted" } }, "T2")).toBe("G1");
+    expect(nextUnreviewed(r, { T1: { decision: "accepted" } }, "G1")).toBe("T2");
+  });
+
+  it("is null once everything is reviewed", () => {
+    const all: Record<string, Review> = { T1: { decision: "accepted" }, T2: { decision: "rejected" }, G1: { decision: "accepted" } };
+    expect(nextUnreviewed(result(), all, "T1")).toBeNull();
   });
 });

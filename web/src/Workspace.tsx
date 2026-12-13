@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Diagram } from "./Diagram";
 import { GapsPanel } from "./GapsPanel";
 import { t, type Key, type Lang } from "./i18n";
-import { applyEdits, categoryScores, elementsForGap, gapElementIds, groupGuidelines, isProblem, reviewProgress } from "./logic";
+import { applyEdits, categoryScores, elementsForGap, gapElementIds, groupGuidelines, isProblem, nextUnreviewed, reviewProgress } from "./logic";
 import type { Result, Review } from "./types";
 
 interface Props {
@@ -92,7 +92,7 @@ export function Workspace({ lang, result, reviews, setReview, onResult }: Props)
         </nav>
         <div className="side-body">
           {tab === "evidence" && (
-            <Evidence lang={lang} result={result} id={selected} reviews={reviews} setReview={setReview} />
+            <Evidence lang={lang} result={result} id={selected} reviews={reviews} setReview={setReview} onSelect={select} />
           )}
           {tab === "gaps" && (
             <GapsPanel lang={lang} result={result} active={gapKey} onResult={onResult}
@@ -142,17 +142,39 @@ function Sources({ lang, result, lit }: { lang: Lang; result: Result; lit: Set<s
   );
 }
 
-function Evidence({ lang, result, id, reviews, setReview }: {
+function Evidence({ lang, result, id, reviews, setReview, onSelect }: {
   lang: Lang; result: Result; id: string | null;
-  reviews: Record<string, Review>; setReview: Props["setReview"];
+  reviews: Record<string, Review>; setReview: Props["setReview"]; onSelect: (id: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   useEffect(() => setEditing(false), [id]);
   const progress = reviewProgress(result, reviews);
-  const footer = <p className="note" style={{ marginTop: 28 }}>{t(lang, "reviewed", progress)}</p>;
+  const next = nextUnreviewed(result, reviews, id);
+  const pct = progress.total ? Math.round((progress.reviewed / progress.total) * 100) : 0;
+  /** Record a decision, then move on to the next element nobody has reviewed. */
+  const decide = (r: Review) => {
+    if (!id) return;
+    setReview(id, r);
+    const after = nextUnreviewed(result, { ...reviews, [id]: r }, id);
+    if (after) onSelect(after);
+  };
+  const header = (
+    <div className="review-head">
+      <div className="review-line">
+        <span>{t(lang, "reviewed", progress)}</span>
+        {next && next !== id && (
+          <button className="btn btn-outline btn-small" onClick={() => onSelect(next)}>
+            {t(lang, id ? "nextElement" : "startReview")} →
+          </button>
+        )}
+      </div>
+      <div className="bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${pct}%` }} /></div>
+      {!next && <p className="decision accepted">{t(lang, "allReviewed")}</p>}
+    </div>
+  );
 
-  if (!id || !result.elements[id]) return <><p className="note">{t(lang, "pickElement")}</p>{footer}</>;
+  if (!id || !result.elements[id]) return <>{header}<p className="note">{t(lang, "pickElement")}</p></>;
   const el = result.elements[id];
   const review = reviews[id];
   const text = Object.fromEntries(result.sentences.map((s) => [s.id, s.text]));
@@ -160,6 +182,7 @@ function Evidence({ lang, result, id, reviews, setReview }: {
 
   return (
     <>
+      {header}
       <div className="kind">{t(lang, KIND[el.kind])}</div>
       <h3>{name}</h3>
       {el.actor && (
@@ -185,7 +208,7 @@ function Evidence({ lang, result, id, reviews, setReview }: {
           <input className="input" value={draft} autoFocus onChange={(e) => setDraft(e.target.value)} />
           <div className="row">
             <button className="btn btn-primary btn-small" disabled={!draft.trim()}
-              onClick={() => { setReview(id, { decision: "edited", newName: draft.trim() }); setEditing(false); }}>
+              onClick={() => { decide({ decision: "edited", newName: draft.trim() }); setEditing(false); }}>
               {t(lang, "save")}
             </button>
             <button className="btn btn-outline btn-small" onClick={() => setEditing(false)}>{t(lang, "cancel")}</button>
@@ -200,12 +223,11 @@ function Evidence({ lang, result, id, reviews, setReview }: {
         </>
       ) : (
         <div className="row" style={{ marginTop: 18 }}>
-          <button className="btn btn-primary" onClick={() => setReview(id, { decision: "accepted" })}>{t(lang, "accept")}</button>
+          <button className="btn btn-primary" onClick={() => decide({ decision: "accepted" })}>{t(lang, "accept")}</button>
           <button className="btn btn-outline" onClick={() => { setDraft(name); setEditing(true); }}>{t(lang, "edit")}</button>
-          <button className="btn btn-outline red" onClick={() => setReview(id, { decision: "rejected" })}>{t(lang, "reject")}</button>
+          <button className="btn btn-outline red" onClick={() => decide({ decision: "rejected" })}>{t(lang, "reject")}</button>
         </div>
       )}
-      {footer}
     </>
   );
 }

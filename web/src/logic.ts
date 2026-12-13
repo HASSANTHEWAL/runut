@@ -79,6 +79,17 @@ export function reviewProgress(result: Result, reviews: Record<string, Review>) 
   };
 }
 
+/** The next element nobody has reviewed yet, after `current` in model order (wrapping round); null when all are done. */
+export function nextUnreviewed(result: Result, reviews: Record<string, Review>, current: string | null): string | null {
+  const ids = Object.keys(result.elements);
+  const start = current ? ids.indexOf(current) + 1 : 0;
+  for (let i = 0; i < ids.length; i++) {
+    const id = ids[(start + i) % ids.length];
+    if (!reviews[id]) return id;
+  }
+  return null;
+}
+
 /** The JSON report: model, sources, gaps, Clarity, and the consultant's review. */
 export function buildReport(result: Result, reviews: Record<string, Review>, gapChecks: Record<string, boolean>) {
   const progress = reviewProgress(result, reviews);

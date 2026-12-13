@@ -92,7 +92,11 @@ export function Diagram({ xml, selected, highlight, gapIds, addedIds, reviews, o
       if (registry.get(id)) canvas.addMarker(id, r.decision === "rejected" ? "m-rejected" : "m-accepted");
     }
     for (const id of highlight.ids) if (registry.get(id)) canvas.addMarker(id, highlight.cls);
-    if (selected && registry.get(selected)) canvas.addMarker(selected, "m-selected");
+    if (selected && registry.get(selected)) {
+      canvas.addMarker(selected, "m-selected");
+      // "Elemen berikutnya" may pick one outside the view: scroll just enough to show it.
+      canvas.scrollToElement?.(registry.get(selected), 40);
+    }
     for (const id of gapIds) {
       if (!registry.get(id)) continue;
       const mark = document.createElement("div");

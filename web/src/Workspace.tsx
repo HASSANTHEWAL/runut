@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Diagram } from "./Diagram";
 import { GapsPanel } from "./GapsPanel";
 import { t, type Key, type Lang } from "./i18n";
-import { applyEdits, categoryScores, elementsForGap, gapElementIds, groupGuidelines, isProblem, nextUnreviewed, reviewProgress } from "./logic";
+import { applyEdits, categoryScores, elementsForGap, elementsForSentence, gapElementIds, groupGuidelines, isProblem, nextUnreviewed, reviewProgress } from "./logic";
 import type { Result, Review } from "./types";
 
 interface Props {
@@ -21,6 +21,7 @@ export function Workspace({ lang, result, reviews, setReview, onResult }: Props)
   const [selected, setSelected] = useState<string | null>(null);
   const [gapKey, setGapKey] = useState<string | null>(null);
   const [gid, setGid] = useState<number | null>(null);
+  const [sentence, setSentence] = useState<string | null>(null); // a clicked K/J sentence
 
   const xml = useMemo(() => applyEdits(result.bpmn_xml, reviews), [result.bpmn_xml, reviews]);
   const gapIds = useMemo(() => gapElementIds(result), [result]);
@@ -35,18 +36,21 @@ export function Workspace({ lang, result, reviews, setReview, onResult }: Props)
     if (tab === "gaps" && gap) {
       return { ids: elementsForGap(gap, result.elements), cls: "m-gap-hit" };
     }
+    if (tab === "evidence" && sentence) return { ids: elementsForSentence(sentence, result.elements), cls: "m-gap-hit" };
     return { ids: [] as string[], cls: "" };
-  }, [tab, guideline, gapKey, result]);
+  }, [tab, guideline, gapKey, sentence, result]);
 
   const litSentences = useMemo(() => {
     const gap = result.gaps.find((g) => g.id === gapKey);
     if (tab === "gaps" && gap) return new Set(gap.sources);
+    if (sentence) return new Set([sentence]);
     if (selected) return new Set(result.elements[selected]?.sources ?? []);
     return new Set<string>();
-  }, [tab, gapKey, selected, result]);
+  }, [tab, gapKey, selected, sentence, result]);
 
   function select(id: string | null) {
     setSelected(id);
+    setSentence(null);
     if (id) setTab("evidence");
   }
 
@@ -74,7 +78,8 @@ export function Workspace({ lang, result, reviews, setReview, onResult }: Props)
         </section>
 
         {result.sentences.length > 0 && (
-          <Sources lang={lang} result={result} lit={litSentences} />
+          <Sources lang={lang} result={result} lit={litSentences} picked={sentence}
+            onPick={(sid) => { setSelected(null); setTab("evidence"); setSentence(sid === sentence ? null : sid); }} />
         )}
       </div>
 
@@ -111,7 +116,9 @@ function TabButton({ on, onClick, children }: { on: boolean; onClick: () => void
   return <button role="tab" aria-selected={on} className={`tab${on ? " on" : ""}`} onClick={onClick}>{children}</button>;
 }
 
-function Sources({ lang, result, lit }: { lang: Lang; result: Result; lit: Set<string> }) {
+function Sources({ lang, result, lit, picked, onPick }: {
+  lang: Lang; result: Result; lit: Set<string>; picked: string | null; onPick: (id: string) => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Scroll only the list (scrollIntoView would also move the page away from the diagram).
@@ -127,15 +134,19 @@ function Sources({ lang, result, lit }: { lang: Lang; result: Result; lit: Set<s
     <section className="card pad">
       <div className="panel-head">
         <h2>{t(lang, "sources")}</h2>
-        <span className="hint">{result.filename} · {t(lang, "sourcesMeta", { n: result.sentences.length })}</span>
+        <span className="hint">{t(lang, "sentenceHint")} · {t(lang, "sourcesMeta", { n: result.sentences.length })}</span>
       </div>
       <div className="sentences" ref={box}>
         {result.sentences.map((s) => (
-          <div key={s.id} className={`sentence${lit.has(s.id) ? " on" : ""}${s.id.startsWith("J") ? " j" : ""}`}
+          <button key={s.id} className={`sentence${lit.has(s.id) ? " on" : ""}${s.id.startsWith("J") ? " j" : ""}`}
+            aria-pressed={picked === s.id} onClick={() => onPick(s.id)}
             title={s.id.startsWith("J") ? t(lang, "answerSentence") : undefined}>
             <span className="k">{s.id}</span>
             <span>{s.text}</span>
-          </div>
+            {picked === s.id && (
+              <span className="cites">{t(lang, "citedBy", { n: elementsForSentence(s.id, result.elements).length })}</span>
+            )}
+          </button>
         ))}
       </div>
     </section>

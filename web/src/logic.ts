@@ -57,6 +57,11 @@ export function elementsForGap(gap: Gap, elements: Result["elements"]): string[]
     .map(([id]) => id);
 }
 
+/** Elements that cite one source sentence (K4, J1, ...): traceability from the text back to the diagram. */
+export function elementsForSentence(sentenceId: string, elements: Result["elements"]): string[] {
+  return Object.entries(elements).filter(([, e]) => e.sources.includes(sentenceId)).map(([id]) => id);
+}
+
 /** Every element touched by an open gap (shown with a "potensi celah" marker). */
 export function gapElementIds(result: Result): Set<string> {
   return new Set(result.gaps.filter((g) => !g.answered_by).flatMap((g) => elementsForGap(g, result.elements)));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEdits, buildReport, categoryScores, elementsForGap, gapElementIds, groupGuidelines, nextUnreviewed, openGaps, reviewProgress } from "./logic";
+import { applyEdits, buildReport, categoryScores, elementsForGap, gapElementIds, elementsForSentence, groupGuidelines, nextUnreviewed, openGaps, reviewProgress } from "./logic";
 import { STRINGS } from "./i18n";
 import type { GuidelineResult, Result, Review } from "./types";
 
@@ -144,5 +144,12 @@ describe("next element to review", () => {
   it("is null once everything is reviewed", () => {
     const all: Record<string, Review> = { T1: { decision: "accepted" }, T2: { decision: "rejected" }, G1: { decision: "accepted" } };
     expect(nextUnreviewed(result(), all, "T1")).toBeNull();
+  });
+});
+
+describe("elements for a sentence", () => {
+  it("are the elements that cite it", () => {
+    expect(elementsForSentence("K2", result().elements)).toEqual(["T2", "G1"]);
+    expect(elementsForSentence("K9", result().elements)).toEqual([]);
   });
 });

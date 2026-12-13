@@ -282,3 +282,9 @@ h1 { font-size: 46px; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 18
 .review-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 600; }
 .review-head .decision { margin: 4px 0 0; }
 .review-line .btn { white-space: nowrap; flex: none; }
+
+/* Dokumen sumber: sentences are buttons (click → highlight the elements citing it) */
+button.sentence { width: 100%; text-align: left; line-height: 1.55; background: none; border: none; border-left: 4px solid transparent; color: inherit; font: inherit; font-size: 18px; cursor: pointer; }
+button.sentence:hover { background: var(--bg); }
+button.sentence.on:hover { background: var(--teal-soft); }
+.sentence .cites { grid-column: 2; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--teal); }

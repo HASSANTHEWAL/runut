@@ -272,3 +272,7 @@ h1 { font-size: 46px; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 18
 .side { z-index: 60; }
 @media (max-width: 1100px) { .canvas-wrap.big { right: 16px; } }
 .zoom-hint { margin: 8px 0 0; font-size: 13px; }
+
+/* Verifikasi: problems first */
+.glist-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.glist-head .note { font-weight: 600; color: var(--ink); }

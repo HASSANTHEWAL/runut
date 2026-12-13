@@ -33,6 +33,23 @@ export function categoryScores(results: GuidelineResult[]) {
     .map(([category, c]) => ({ category, score: Math.round((c.points / c.applicable) * 100), applicable: c.applicable }));
 }
 
+const SEVERITY: Record<GuidelineResult["status"], number> = { violated: 0, needs_review: 1, respected: 2, not_applicable: 3 };
+
+/** Guidelines by category (first-seen order), problems first; with onlyProblems, only violated / needs_review. */
+export function groupGuidelines(results: GuidelineResult[], onlyProblems: boolean): [string, GuidelineResult[]][] {
+  const by = new Map<string, GuidelineResult[]>();
+  for (const r of results) {
+    if (onlyProblems && SEVERITY[r.status] > 1) continue;
+    by.set(r.category, [...(by.get(r.category) ?? []), r]);
+  }
+  // Array sort is stable: within one status the original (guideline id) order stays.
+  return [...by].map(([c, rows]) => [c, [...rows].sort((a, b) => SEVERITY[a.status] - SEVERITY[b.status])]);
+}
+
+export function isProblem(r: GuidelineResult) {
+  return r.status === "violated" || r.status === "needs_review";
+}
+
 /** Elements that cite one of the gap's source sentences. */
 export function elementsForGap(gap: Gap, elements: Result["elements"]): string[] {
   return Object.entries(elements)

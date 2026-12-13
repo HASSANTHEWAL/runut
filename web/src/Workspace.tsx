@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Diagram } from "./Diagram";
 import { GapsPanel } from "./GapsPanel";
 import { t, type Key, type Lang } from "./i18n";
-import { applyEdits, categoryScores, elementsForGap, gapElementIds, reviewProgress } from "./logic";
-import type { GuidelineResult, Result, Review } from "./types";
+import { applyEdits, categoryScores, elementsForGap, gapElementIds, groupGuidelines, isProblem, reviewProgress } from "./logic";
+import type { Result, Review } from "./types";
 
 interface Props {
   lang: Lang;
@@ -214,8 +214,10 @@ function Evidence({ lang, result, id, reviews, setReview }: {
 function Verify({ lang, result, active, onPick }: { lang: Lang; result: Result; active: number | null; onPick: (gid: number) => void }) {
   const { score, results } = result.clarity;
   const cats = categoryScores(results);
-  const byCategory = new Map<string, GuidelineResult[]>();
-  for (const r of results) byCategory.set(r.category, [...(byCategory.get(r.category) ?? []), r]);
+  const problems = results.filter(isProblem).length;
+  // Problems first; while there are any, start by showing only them.
+  const [onlyProblems, setOnlyProblems] = useState(problems > 0);
+  const byCategory = groupGuidelines(results, onlyProblems && problems > 0);
   const nameOf = (id: string) => result.elements[id]?.name || id;
   return (
     <>
@@ -250,8 +252,16 @@ function Verify({ lang, result, active, onPick }: { lang: Lang; result: Result; 
           </div>
         ))}
       </div>
+      <div className="glist-head">
+        <span className="note">{problems > 0 ? t(lang, "problemCount", { n: problems }) : t(lang, "noProblems")}</span>
+        {problems > 0 && (
+          <button className="linkbtn small" onClick={() => setOnlyProblems(!onlyProblems)}>
+            {onlyProblems ? t(lang, "showAll", { n: results.length }) : t(lang, "showProblems")}
+          </button>
+        )}
+      </div>
       <p className="note">{t(lang, "clickGuideline")}</p>
-      {[...byCategory].map(([category, rows]) => (
+      {byCategory.map(([category, rows]) => (
         <div key={category} style={{ marginBottom: 18 }}>
           <div className="kind" style={{ margin: "14px 0 8px" }}>{t(lang, `cat_${category}` as Key).toUpperCase()}</div>
           <div className="glist">

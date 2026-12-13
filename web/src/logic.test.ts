@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEdits, buildReport, categoryScores, elementsForGap, gapElementIds, openGaps, reviewProgress } from "./logic";
+import { applyEdits, buildReport, categoryScores, elementsForGap, gapElementIds, groupGuidelines, openGaps, reviewProgress } from "./logic";
 import { STRINGS } from "./i18n";
 import type { GuidelineResult, Result, Review } from "./types";
 
@@ -110,5 +110,24 @@ describe("open gaps", () => {
 describe("i18n", () => {
   it("has the same keys in Bahasa Indonesia and English", () => {
     expect(Object.keys(STRINGS.en).sort()).toEqual(Object.keys(STRINGS.id).sort());
+  });
+});
+
+describe("guideline list", () => {
+  const g = (gid: number, category: string, status: GuidelineResult["status"]): GuidelineResult =>
+    ({ gid, name: `G${gid}`, nama: `G${gid}`, category, status, partial: false, violations: [] });
+  const rows = [g(1, "General", "respected"), g(2, "General", "violated"), g(3, "Notation", "not_applicable"),
+                g(4, "Notation", "needs_review"), g(5, "Labelling", "respected")];
+
+  it("puts problems first inside each category, keeping the category order", () => {
+    const groups = groupGuidelines(rows, false);
+    expect(groups.map(([c]) => c)).toEqual(["General", "Notation", "Labelling"]);
+    expect(groups[0][1].map((r) => r.gid)).toEqual([2, 1]);
+    expect(groups[1][1].map((r) => r.gid)).toEqual([4, 3]);
+  });
+
+  it("shows only violated and needs-review rows when asked, and drops empty categories", () => {
+    const groups = groupGuidelines(rows, true);
+    expect(groups.map(([c, rs]) => [c, rs.map((r) => r.gid)])).toEqual([["General", [2]], ["Notation", [4]]]);
   });
 });

@@ -44,7 +44,11 @@ export function Diagram({ xml, selected, highlight, gapIds, addedIds, reviews, o
   }, [big]);
 
   useEffect(() => {
-    const v = new NavigatedViewer({ container: host.current! });
+    // Dark canvas (Runut identity): Forest shapes, Sage lines, Fog labels.
+    const v = new NavigatedViewer({
+      container: host.current!,
+      bpmnRenderer: { defaultFillColor: "#123326", defaultStrokeColor: "#9DB8A9", defaultLabelColor: "#E9F5EC" },
+    } as any);
     viewer.current = v;
     // If the box had no size when the diagram was first drawn (e.g. while the
     // screen was switching), the zoom came out invalid and nothing showed.
@@ -87,6 +91,13 @@ export function Diagram({ xml, selected, highlight, gapIds, addedIds, reviews, o
     for (const el of registry.getAll()) for (const m of MARKERS) canvas.removeMarker(el, m);
     overlays.remove({ type: "gap" });
 
+    // Flow nodes (tasks, gateways, events) get Mint outlines; pools, lanes and arrows stay Sage.
+    for (const el of registry.getAll()) {
+      if (el.type === "label") continue; // an event's name: keep it Fog text
+      const type: string = el.businessObject?.$type ?? "";
+      if (CLICKABLE.test(type)) canvas.addMarker(el, "m-node");
+      else if (/Participant$|Lane$/.test(type)) canvas.addMarker(el, "m-lane");
+    }
     for (const id of addedIds) if (registry.get(id)) canvas.addMarker(id, "m-added");
     for (const [id, r] of Object.entries(reviews)) {
       if (registry.get(id)) canvas.addMarker(id, r.decision === "rejected" ? "m-rejected" : "m-accepted");
@@ -101,7 +112,7 @@ export function Diagram({ xml, selected, highlight, gapIds, addedIds, reviews, o
       if (!registry.get(id)) continue;
       const mark = document.createElement("div");
       mark.className = "gap-mark";
-      mark.textContent = "!";
+      mark.textContent = "?";
       overlays.add(id, "gap", { position: { top: -10, right: 8 }, html: mark });
     }
   }

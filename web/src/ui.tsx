@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { t, type Lang } from "./i18n";
+import wordmark from "./assets/runut-wordmark.svg";
 
 export function CheckIcon({ size = 22 }: { size?: number }) {
   return (
@@ -10,7 +11,7 @@ export function CheckIcon({ size = 22 }: { size?: number }) {
 
 export function UploadIcon() {
   return (
-    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#5b6370" strokeWidth="1.8"
+    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75"
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v4.5h16V15" />
     </svg>
@@ -24,8 +25,7 @@ export function Arrow() {
 export function Header({ lang, setLang, children }: { lang: Lang; setLang: (l: Lang) => void; children?: ReactNode }) {
   return (
     <header className="header">
-      <div className="logo"><CheckIcon /></div>
-      <span className="brand">Runut</span>
+      <img className="wordmark" src={wordmark} alt="Runut" />
       <span className="byline">{t(lang, "byline")}</span>
       <div className="right">
         {children}
